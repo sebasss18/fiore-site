@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 
 export async function POST(request: Request) {
   const session = await auth();
-  if (session?.user?.id !== "admin") {
+  if (session?.user?.id !== "1") {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   }
 
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
       request,
       onBeforeGenerateToken: async () => {
         const currentSession = await auth();
-        if (currentSession?.user?.id !== "admin") {
+        if (currentSession?.user?.id !== "1") {
           throw new Error("No autorizado.");
         }
         return {

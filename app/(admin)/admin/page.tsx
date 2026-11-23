@@ -14,7 +14,7 @@ export default function AdminPage() {
 
 async function AdminDashboard() {
   const session = await auth();
-  if (session?.user?.id !== "admin") redirect("/login");
+  if (session?.user?.id !== "1") redirect("/login");
 
   const products = await getProducts();
 
