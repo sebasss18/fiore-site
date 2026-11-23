@@ -1,0 +1,324 @@
+"use client";
+
+import Image from "next/image";
+import { upload } from "@vercel/blob/client";
+import {
+  useActionState,
+  useState,
+  useTransition,
+  type ChangeEvent,
+} from "react";
+import {
+  deleteProduct,
+  saveProduct,
+  type ProductActionState,
+} from "@/app/(admin)/admin/actions";
+import type { Product } from "@/types/product";
+
+const initialState: ProductActionState = { message: "", success: false };
+
+function formatPrice(price: number) {
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    maximumFractionDigits: 2,
+  }).format(price);
+}
+
+export default function ProductManager({ products }: { products: Product[] }) {
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
+  const [isPending, startTransition] = useTransition();
+
+  function remove(id: string, name: string) {
+    if (!window.confirm(`¿Quieres eliminar “${name}” de tu página?`)) return;
+    setError("");
+    startTransition(async () => {
+      try {
+        await deleteProduct(id);
+        if (editing?.id === id) setEditing(null);
+      } catch {
+        setError("No se pudo eliminar el producto. Inténtalo de nuevo.");
+      }
+    });
+  }
+
+  return (
+    <section>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.3em] text-ink/50">
+            {products.length} {products.length === 1 ? "producto" : "productos"}
+          </p>
+        </div>
+        <button
+          className="bg-ink px-5 py-3 text-[10px] uppercase tracking-[0.25em] text-cream transition-colors hover:bg-caramel"
+          onClick={() => {
+            setEditing(null);
+            setCreating(true);
+          }}
+          type="button"
+        >
+          + Agregar producto
+        </button>
+      </div>
+
+      {error && (
+        <p aria-live="polite" className="mb-5 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+
+      {(creating || editing) && (
+        <ProductEditor
+          key={editing?.id ?? "new-product"}
+          product={editing}
+          onClose={() => {
+            setCreating(false);
+            setEditing(null);
+          }}
+        />
+      )}
+
+      {products.length ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {products.map((product) => (
+            <li
+              className="border border-ink/10 bg-white/30 p-4"
+              key={product.id}
+            >
+              <div
+                className={`relative mb-4 aspect-[4/3] overflow-hidden ${product.tone}`}
+              >
+                {product.image ? (
+                  <Image
+                    alt={product.name}
+                    className="object-cover"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    src={product.image}
+                  />
+                ) : (
+                  <span className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-ink/25" />
+                )}
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="truncate font-display text-2xl">{product.name}</h2>
+                  <p className="mt-1 text-sm text-caramel">
+                    {formatPrice(product.price)} MXN
+                  </p>
+                  <p className="mt-1 text-xs text-ink/55">
+                    {product.quantity} {product.quantity === 1 ? "pieza" : "piezas"} disponibles
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-3 text-[9px] uppercase tracking-[0.15em]">
+                  <button
+                    className="text-caramel underline underline-offset-4"
+                    onClick={() => {
+                      setCreating(false);
+                      setEditing(product);
+                    }}
+                    type="button"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    className="text-ink/50 underline underline-offset-4 disabled:opacity-40"
+                    disabled={isPending}
+                    onClick={() => remove(product.id, product.name)}
+                    type="button"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !creating && (
+          <div className="border border-dashed border-ink/20 px-6 py-16 text-center">
+            <p className="font-display text-3xl">Todavía no hay productos</p>
+            <p className="mt-3 text-sm text-ink/60">
+              Agrega el primero para que aparezca en la página principal.
+            </p>
+          </div>
+        )
+      )}
+    </section>
+  );
+}
+
+function ProductEditor({
+  product,
+  onClose,
+}: {
+  product: Product | null;
+  onClose: () => void;
+}) {
+  const [state, formAction, pending] = useActionState(saveProduct, initialState);
+  const [image, setImage] = useState(product?.image ?? "");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  async function uploadImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setUploadError("Elige una imagen JPG, PNG o WebP.");
+      event.currentTarget.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("La imagen debe pesar menos de 5 MB.");
+      event.currentTarget.value = "";
+      return;
+    }
+
+    setUploading(true);
+    setUploadError("");
+    try {
+      const blob = await upload(file.name, file, {
+        access: "public",
+        handleUploadUrl: "/api/upload",
+      });
+      setImage(blob.url);
+    } catch {
+      setUploadError("No se pudo subir la imagen. Inténtalo de nuevo.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <form
+      action={formAction}
+      className="mb-8 grid gap-8 border border-ink/15 bg-white/40 p-5 md:grid-cols-[1fr_0.8fr] md:p-8"
+    >
+      <div>
+        <p className="mb-6 text-[10px] uppercase tracking-[0.3em] text-caramel">
+          {product ? "Editar producto" : "Nuevo producto"}
+        </p>
+        <input name="id" type="hidden" value={product?.id ?? ""} />
+        <input name="image" type="hidden" value={image} />
+        <div className="space-y-5">
+          <label className="block text-xs uppercase tracking-[0.15em]">
+            Nombre del producto
+            <input
+              className="mt-2 block w-full border-b border-ink/25 bg-transparent px-0 py-3 text-base normal-case tracking-normal outline-none focus:border-caramel"
+              defaultValue={product?.name ?? ""}
+              maxLength={100}
+              name="name"
+              placeholder="Ej. Anillo Aura"
+              required
+            />
+          </label>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block text-xs uppercase tracking-[0.15em]">
+              Precio (MXN)
+              <input
+                className="mt-2 block w-full border-b border-ink/25 bg-transparent px-0 py-3 text-base normal-case tracking-normal outline-none focus:border-caramel"
+                min="0"
+                name="price"
+                placeholder="890"
+                required
+                step="0.01"
+                type="number"
+                defaultValue={product?.price ?? ""}
+              />
+            </label>
+            <label className="block text-xs uppercase tracking-[0.15em]">
+              Cantidad disponible
+              <input
+                className="mt-2 block w-full border-b border-ink/25 bg-transparent px-0 py-3 text-base normal-case tracking-normal outline-none focus:border-caramel"
+                defaultValue={product?.quantity ?? 0}
+                min="0"
+                name="quantity"
+                required
+                step="1"
+                type="number"
+              />
+            </label>
+          </div>
+          <label className="block text-xs uppercase tracking-[0.15em]">
+            Descripción (opcional)
+            <textarea
+              className="mt-2 block w-full resize-y border-b border-ink/25 bg-transparent px-0 py-3 text-base normal-case tracking-normal outline-none focus:border-caramel"
+              defaultValue={product?.description ?? ""}
+              maxLength={500}
+              name="description"
+              rows={2}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <p className="mb-3 text-xs uppercase tracking-[0.15em]">Foto del producto</p>
+        <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-ink/25 bg-cream/60 text-center transition-colors hover:border-caramel">
+          {image ? (
+            <span className="relative block aspect-[4/3] w-full">
+              <Image alt="Vista previa del producto" className="object-cover" fill sizes="(max-width: 768px) 100vw, 40vw" src={image} />
+            </span>
+          ) : (
+            <span className="px-6 py-10">
+              <span className="block font-display text-2xl">Elegir una foto</span>
+              <span className="mt-2 block text-xs text-ink/55">
+                JPG, PNG o WebP · máximo 5 MB
+              </span>
+            </span>
+          )}
+          <input
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            disabled={uploading}
+            onChange={uploadImage}
+            type="file"
+          />
+        </label>
+        {image && (
+          <button
+            className="mt-2 text-[10px] uppercase tracking-[0.2em] text-caramel underline underline-offset-4"
+            onClick={() => setImage("")}
+            type="button"
+          >
+            Quitar foto
+          </button>
+        )}
+        {uploading && <p className="mt-3 text-sm">Subiendo imagen…</p>}
+        {uploadError && (
+          <p aria-live="polite" className="mt-3 text-sm text-red-800">
+            {uploadError}
+          </p>
+        )}
+        {state.message && (
+          <p
+            aria-live="polite"
+            className={`mt-3 text-sm ${state.success ? "text-green-800" : "text-red-800"}`}
+          >
+            {state.message}
+          </p>
+        )}
+        <div className="mt-7 flex flex-wrap gap-3">
+          <button
+            className="bg-ink px-5 py-3 text-[10px] uppercase tracking-[0.2em] text-cream transition-colors hover:bg-caramel disabled:cursor-wait disabled:opacity-50"
+            disabled={pending || uploading}
+            type="submit"
+          >
+            {pending ? "Guardando…" : "Guardar producto"}
+          </button>
+          <button
+            className="px-4 py-3 text-[10px] uppercase tracking-[0.2em] text-ink/60"
+            onClick={onClose}
+            type="button"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
