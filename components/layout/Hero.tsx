@@ -76,22 +76,24 @@ export default function Hero({ products }: { products: Product[] }) {
     let target = 0;
     let current = 0;
     let distance = 0;
+    let sectionTop = 0;
     let raf = 0;
     let running = false;
-    let lastWidth = window.innerWidth;
 
     const measure = () => {
       distance = Math.max(
         0,
         Math.ceil(track.getBoundingClientRect().width - sticky.clientWidth) + 1,
       );
+      sectionTop = section.getBoundingClientRect().top + window.scrollY;
       section.style.height = `${distance + sticky.offsetHeight}px`;
     };
 
     const readTarget = () => {
-      const total = section.offsetHeight - sticky.offsetHeight;
-      const rect = section.getBoundingClientRect();
-      target = total > 0 ? Math.min(Math.max(-rect.top / total, 0), 1) : 0;
+      target =
+        distance > 0
+          ? Math.min(Math.max((window.scrollY - sectionTop) / distance, 0), 1)
+          : 0;
     };
 
     const apply = () => {
@@ -120,8 +122,6 @@ export default function Hero({ products }: { products: Product[] }) {
     };
 
     const onResize = () => {
-      if (touching && window.innerWidth === lastWidth) return;
-      lastWidth = window.innerWidth;
       measure();
       onScroll();
     };
@@ -213,6 +213,7 @@ export default function Hero({ products }: { products: Product[] }) {
                     fill
                     sizes="(max-width: 768px) 78vw, 30vw"
                     quality={85}
+                    loading={i < 2 ? "eager" : "lazy"}
                     className={`object-cover transition-transform duration-[1400ms] ${ease} group-hover:scale-105`}
                   />
                 ) : (
