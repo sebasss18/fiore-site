@@ -48,6 +48,7 @@ export default function ProductManager({ products }: { products: Product[] }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedCollection, setSelectedCollection] =
     useState<ProductCollection | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -57,6 +58,7 @@ export default function ProductManager({ products }: { products: Product[] }) {
     message: string;
   } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [selecting, setSelecting] = useState(false);
 
   useEffect(() => {
     if (creating || editing) {
@@ -92,6 +94,66 @@ export default function ProductManager({ products }: { products: Product[] }) {
         setError("No se pudo eliminar el producto. Inténtalo de nuevo.");
       }
     });
+  }
+
+  function removeSelected() {
+    const selectedProducts = products.filter((product) =>
+      selectedIds.includes(product.id),
+    );
+    if (!selectedProducts.length) return;
+    if (
+      !window.confirm(
+        `¿Quieres eliminar ${selectedProducts.length} ${
+          selectedProducts.length === 1 ? "producto" : "productos"
+        }?`,
+      )
+    ) {
+      return;
+    }
+
+    setError("");
+    startTransition(async () => {
+      try {
+        await Promise.all(selectedProducts.map(({ id }) => deleteProduct(id)));
+        if (editing && selectedIds.includes(editing.id)) setEditing(null);
+        setSelectedIds([]);
+        setSelecting(false);
+        setNotice({
+          id: Date.now(),
+          success: true,
+          message: "Productos eliminados",
+        });
+      } catch {
+        setError(
+          "No se pudieron eliminar todos los productos. Inténtalo de nuevo.",
+        );
+      }
+    });
+  }
+
+  function toggleSelecting() {
+    setSelecting((current) => !current);
+    setSelectedIds([]);
+  }
+
+  function toggleOne(id: string) {
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  }
+
+  function toggleVisibleSelection() {
+    const visibleIds = visibleProducts.map((product) => product.id);
+    const allVisibleSelected = visibleIds.every((id) =>
+      selectedIds.includes(id),
+    );
+    setSelectedIds((current) =>
+      allVisibleSelected
+        ? current.filter((id) => !visibleIds.includes(id))
+        : [...new Set([...current, ...visibleIds])],
+    );
   }
 
   return (
@@ -227,13 +289,89 @@ export default function ProductManager({ products }: { products: Product[] }) {
         </div>
       )}
 
+      {products.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          {selecting ? (
+            <>
+              <div className="flex items-center gap-5">
+                <button
+                  className="text-[10px] uppercase tracking-[0.15em] text-ink/70 underline underline-offset-4 disabled:opacity-40"
+                  disabled={isPending || visibleProducts.length === 0}
+                  onClick={toggleVisibleSelection}
+                  type="button"
+                >
+                  {visibleProducts.length > 0 &&
+                  visibleProducts.every((product) =>
+                    selectedIds.includes(product.id),
+                  )
+                    ? "Deseleccionar todos"
+                    : "Seleccionar todos"}
+                </button>
+                <span className="text-xs text-ink/50">
+                  {selectedIds.length}{" "}
+                  {selectedIds.length === 1 ? "seleccionado" : "seleccionados"}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  className="bg-red-800 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-cream transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"
+                  disabled={isPending || selectedIds.length === 0}
+                  onClick={removeSelected}
+                  type="button"
+                >
+                  {isPending ? "Eliminando…" : "Eliminar"}
+                </button>
+                <button
+                  className="px-3 py-2.5 text-[10px] uppercase tracking-[0.2em] text-ink/60 disabled:opacity-40"
+                  disabled={isPending}
+                  onClick={toggleSelecting}
+                  type="button"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </>
+          ) : (
+            <button
+              className="border border-ink/20 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-ink/70 transition-colors hover:border-ink hover:text-ink"
+              onClick={toggleSelecting}
+              type="button"
+            >
+              Seleccionar
+            </button>
+          )}
+        </div>
+      )}
+
       {products.length ? (
         visibleProducts.length ? (
           <ul className="grid grid-cols-[minmax(0,32rem)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visibleProducts.map((product) => (
               <li
-                className="border border-ink/10 bg-white/30 p-4"
+                aria-checked={
+                  selecting ? selectedIds.includes(product.id) : undefined
+                }
+                className={`border bg-white/30 p-4 transition-all duration-200 ${
+                  selecting ? "cursor-pointer hover:border-ink/40" : ""
+                } ${
+                  selectedIds.includes(product.id)
+                    ? "border-ink bg-white/60 shadow-md"
+                    : "border-ink/10"
+                }`}
                 key={product.id}
+                onClick={selecting ? () => toggleOne(product.id) : undefined}
+                onKeyDown={
+                  selecting
+                    ? (event) => {
+                        if (event.key === " " || event.key === "Enter") {
+                          event.preventDefault();
+                          toggleOne(product.id);
+                        }
+                      }
+                    : undefined
+                }
+                role={selecting ? "checkbox" : undefined}
+                tabIndex={selecting ? 0 : undefined}
               >
                 <div
                   className={`relative mb-4 aspect-[4/3] overflow-hidden ${product.tone}`}
@@ -241,7 +379,9 @@ export default function ProductManager({ products }: { products: Product[] }) {
                   {product.image && isPublicBlobUrl(product.image) ? (
                     <Image
                       alt={product.name}
-                      className="object-cover"
+                      className={`object-cover transition-transform duration-300 ${
+                        selectedIds.includes(product.id) ? "scale-105" : ""
+                      }`}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       quality={90}
@@ -249,6 +389,28 @@ export default function ProductManager({ products }: { products: Product[] }) {
                     />
                   ) : (
                     <span className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-ink/25" />
+                  )}
+                  {selecting && (
+                    <span
+                      className={`absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 transition-all duration-200 ${
+                        selectedIds.includes(product.id)
+                          ? "scale-100 border-ink bg-ink text-cream"
+                          : "scale-90 border-cream bg-ink/20 text-transparent"
+                      }`}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        className="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="3"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M5 13l4 4L19 7" />
+                      </svg>
+                    </span>
                   )}
                 </div>
                 <div className="flex items-start justify-between gap-3">
@@ -264,26 +426,28 @@ export default function ProductManager({ products }: { products: Product[] }) {
                       {product.quantity === 1 ? "pieza" : "piezas"} disponibles
                     </p>
                   </div>
-                  <div className="flex shrink-0 gap-3 text-[9px] uppercase tracking-[0.15em]">
-                    <button
-                      className="text-caramel underline underline-offset-4"
-                      onClick={() => {
-                        setCreating(false);
-                        setEditing(product);
-                      }}
-                      type="button"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      className="text-ink/50 underline underline-offset-4 disabled:opacity-40"
-                      disabled={isPending}
-                      onClick={() => remove(product.id, product.name)}
-                      type="button"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
+                  {!selecting && (
+                    <div className="flex shrink-0 gap-3 text-[9px] uppercase tracking-[0.15em]">
+                      <button
+                        className="text-caramel underline underline-offset-4"
+                        onClick={() => {
+                          setCreating(false);
+                          setEditing(product);
+                        }}
+                        type="button"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        className="text-ink/50 underline underline-offset-4 disabled:opacity-40"
+                        disabled={isPending}
+                        onClick={() => remove(product.id, product.name)}
+                        type="button"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
                 </div>
               </li>
             ))}

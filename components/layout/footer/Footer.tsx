@@ -16,7 +16,7 @@ export default function Footer() {
             Fioré — Joyería
           </p>
           <Words
-            text="Joyas para hacer una entrada."
+            text="El primer destello es tuyo."
             className="max-w-3xl font-display text-5xl leading-[0.95] md:text-8xl"
           />
         </div>
@@ -41,17 +41,6 @@ export default function Footer() {
           Fioré Joyería
         </span>
         <span className="text-cream/70">Todos los derechos reservados</span>
-        <Link
-          href="#"
-          className="group relative inline-flex w-fit items-center gap-3 pb-1 outline-none"
-        >
-          <span
-            aria-hidden
-            className="h-1.5 w-1.5 rotate-45 bg-gold transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:rotate-[225deg] group-hover:scale-150 group-focus-visible:rotate-[225deg] group-focus-visible:scale-150 motion-reduce:transition-none"
-          />
-          Volver arriba
-          <span aria-hidden className={underline} />
-        </Link>
       </Reveal>
     </footer>
   );
