@@ -47,44 +47,64 @@ function formatPrice(price: number) {
 
 export default function Hero({ products }: { products: Product[] }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
   const [ready, setReady] = useState<boolean>(false);
 
   useEffect(() => {
     const section = sectionRef.current;
+    const sticky = stickyRef.current;
     const track = trackRef.current;
     const bar = barRef.current;
-    if (!section || !track || !bar) return;
+    if (!section || !sticky || !track || !bar) return;
 
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const factor = reduce ? 1 : SMOOTHING;
+
+    // Solo celular/tablet: sigue el dedo sin retraso (ya trae su propia inercia).
+    // Escritorio (rueda/trackpad): smooth scroll original.
+    let touching = window.matchMedia(
+      "(hover: none) and (pointer: coarse)",
+    ).matches;
+    const onTouch = () => {
+      touching = true;
+    };
+    const onWheel = () => {
+      touching = false;
+    };
 
     let target = 0;
     let current = 0;
+    let distance = 0;
     let raf = 0;
     let running = false;
+    let lastWidth = window.innerWidth;
 
     const measure = () => {
-      const distance = track.scrollWidth - window.innerWidth;
-      section.style.height = `${distance + window.innerHeight}px`;
+      // Se mide contra el contenedor visible. El +1 evita que el redondeo
+      // deje una línea del panel anterior a la izquierda al llegar al final.
+      distance = Math.max(
+        0,
+        Math.ceil(track.getBoundingClientRect().width - sticky.clientWidth) + 1,
+      );
+      section.style.height = `${distance + sticky.offsetHeight}px`;
     };
 
     const readTarget = () => {
-      const total = section.offsetHeight - window.innerHeight;
+      const total = section.offsetHeight - sticky.offsetHeight;
       const rect = section.getBoundingClientRect();
       target = total > 0 ? Math.min(Math.max(-rect.top / total, 0), 1) : 0;
     };
 
     const apply = () => {
-      const distance = track.scrollWidth - window.innerWidth;
       track.style.transform = `translate3d(${-current * distance}px, 0, 0)`;
       bar.style.transform = `scaleX(${current})`;
     };
 
     const tick = () => {
+      const factor = reduce || touching ? 1 : SMOOTHING;
       current += (target - current) * factor;
       if (Math.abs(target - current) < 0.0004) {
         current = target;
@@ -104,6 +124,10 @@ export default function Hero({ products }: { products: Product[] }) {
     };
 
     const onResize = () => {
+      // En celular, la barra del navegador dispara "resize" solo por cambio
+      // de alto; se ignora para no re-medir a media animación.
+      if (touching && window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       measure();
       onScroll();
     };
@@ -116,16 +140,23 @@ export default function Hero({ products }: { products: Product[] }) {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("wheel", onWheel);
     };
   }, []);
 
   return (
     <section ref={sectionRef} className="relative w-full bg-cream text-ink">
-      <div className="sticky top-0 h-dvh w-full overflow-hidden">
+      <div
+        ref={stickyRef}
+        className="sticky top-0 h-dvh w-full overflow-hidden"
+      >
         <div
           ref={trackRef}
           className="flex h-full w-max items-stretch will-change-transform"
@@ -222,7 +253,13 @@ export default function Hero({ products }: { products: Product[] }) {
             </article>
           ))}
 
-          <div className="flex h-full w-screen shrink-0 items-center justify-center bg-caramel px-6 text-cream md:px-12">
+          <div className="relative flex h-full w-screen shrink-0 items-center justify-center bg-caramel px-6 text-cream md:px-12">
+            {/* Extiende el café a la derecha para tapar el redondeo del último píxel */}
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-full w-2 bg-caramel"
+            />
+
             <Link
               href="/colecciones"
               className="group relative flex flex-col items-center gap-6 outline-none"
@@ -230,12 +267,11 @@ export default function Hero({ products }: { products: Product[] }) {
               <span className="text-[10px] uppercase tracking-[0.5em] text-cream/70">
                 Descubre todo
               </span>
-              <span className="relative font-display text-[16vw] uppercase leading-none md:text-[12vw]">
+
+              <span
+                className={`relative inline-block font-display text-[16vw] uppercase leading-none tracking-normal transition-[letter-spacing] duration-1000 ${ease} md:text-[12vw] group-hover:tracking-[0.01em] group-focus-visible:tracking-[0.01em] group-active:tracking-[0.01em]`}
+              >
                 Colecciones
-                <span
-                  aria-hidden
-                  className={`absolute -bottom-2 left-0 h-px w-full origin-right scale-x-0 bg-cream transition-transform duration-700 ${ease} group-hover:origin-left group-hover:scale-x-100 group-focus-visible:origin-left group-focus-visible:scale-x-100`}
-                />
               </span>
             </Link>
           </div>

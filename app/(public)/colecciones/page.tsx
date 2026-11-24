@@ -1,10 +1,10 @@
-// app/(public)/colecciones/page.tsx
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getProducts } from "@/lib/products";
 import type { Product } from "@/types/product";
+import Reveal from "@/components/Reveal";
 
 export const metadata: Metadata = {
   title: "Colecciones | Fioré",
@@ -21,7 +21,6 @@ type Coleccion = {
   descripcion: string;
 };
 
-// Los slugs coinciden con los anclas del componente Colecciones del home.
 const colecciones: Coleccion[] = [
   {
     slug: "primavera",
@@ -63,7 +62,7 @@ async function ColeccionesContent() {
 
   return (
     <main className="w-full bg-cream text-ink">
-      {/* Encabezado */}
+      {/* encabezado */}
       <header className="px-6 pb-20 pt-36 md:px-12 md:pb-32 md:pt-48">
         <p className="text-[10px] uppercase tracking-[0.4em] text-caramel">
           Colección 2026
@@ -73,36 +72,33 @@ async function ColeccionesContent() {
           <span className="italic text-caramel">una sola firma.</span>
         </h1>
 
-        {/* Índice con enlaces a cada sección */}
+        {/* indice con enlaces a cada sección */}
         <nav
           aria-label="Colecciones"
-          className="mt-12 flex flex-wrap gap-x-8 gap-y-3 md:mt-20"
+          className="group/nav mt-12 flex flex-wrap gap-x-8 gap-y-3 md:mt-20"
         >
-          {colecciones.map((c) => (
-            <a
-              key={c.slug}
-              href={`#${c.slug}`}
-              className="group relative text-[10px] uppercase tracking-[0.35em] text-ink/60 outline-none transition-colors duration-500 hover:text-ink focus-visible:text-ink"
-            >
-              {c.nombre}
-              <span
-                aria-hidden
-                className={`absolute -bottom-1.5 left-0 h-px w-full origin-right scale-x-0 bg-ink transition-transform duration-700 ${ease} group-hover:origin-left group-hover:scale-x-100 group-focus-visible:origin-left group-focus-visible:scale-x-100`}
-              />
-            </a>
-          ))}
+          <Reveal as="div" className="flex flex-wrap gap-x-8 gap-y-3">
+            {colecciones.map((c) => (
+              <Link
+                key={c.slug}
+                href={`/colecciones#${c.slug}`}
+                className="text-[10px] uppercase tracking-[0.35em] text-ink opacity-60 outline-none transition-opacity duration-700 group-hover/nav:opacity-30 group-hover/nav:hover:opacity-100 hover:opacity-100 focus-visible:opacity-100 active:opacity-100"
+              >
+                {c.nombre}
+              </Link>
+            ))}
+          </Reveal>
         </nav>
       </header>
 
-      {/* Una sección por colección */}
       {colecciones.map((c) => (
         <section
           key={c.slug}
           id={c.slug}
           aria-labelledby={`${c.slug}-titulo`}
-          className="scroll-mt-20 border-t border-ink/15 px-6 py-20 md:px-12 md:py-32"
+          className="scroll-mt-24 border-t border-ink/15 px-6 py-20 md:px-12 md:py-32"
         >
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <Reveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="flex items-baseline gap-5 md:gap-10">
               <span className="w-8 font-display text-base tracking-[0.2em] text-ink/60 md:w-12">
                 {c.roman}
@@ -117,17 +113,17 @@ async function ColeccionesContent() {
             <p className="max-w-[16rem] pl-[3.25rem] text-xs text-ink/60 md:pl-0 md:text-right">
               {c.descripcion}
             </p>
-          </div>
+          </Reveal>
 
           <div className="mt-12 md:mt-20">
             {products.some((product) => product.collection === c.slug) ? (
               <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {products
                   .filter((product) => product.collection === c.slug)
-                  .map((product) => (
-                    <li key={product.id}>
+                  .map((product, i) => (
+                    <Reveal key={product.id} as="li" delay={(i % 3) * 120}>
                       <ProductCard product={product} />
-                    </li>
+                    </Reveal>
                   ))}
               </ul>
             ) : (
@@ -144,25 +140,26 @@ async function ColeccionesContent() {
           aria-labelledby="sin-coleccion-titulo"
           className="border-t border-ink/15 px-6 py-20 md:px-12 md:py-32"
         >
-          <h2
-            id="sin-coleccion-titulo"
-            className="font-display text-4xl uppercase leading-none md:text-6xl"
-          >
-            Otras piezas
-          </h2>
-          <p className="mt-4 text-xs text-ink/60">
-            Piezas que todavía no forman parte de una colección.
-          </p>
+          <Reveal>
+            <h2
+              id="sin-coleccion-titulo"
+              className="font-display text-4xl uppercase leading-none md:text-6xl"
+            >
+              Otras piezas
+            </h2>
+            <p className="mt-4 text-xs text-ink/60">
+              Piezas que todavía no forman parte de una colección.
+            </p>
+          </Reveal>
           <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {unassignedProducts.map((product) => (
-              <li key={product.id}>
+            {unassignedProducts.map((product, i) => (
+              <Reveal key={product.id} as="li" delay={(i % 3) * 120}>
                 <ProductCard product={product} />
-              </li>
+              </Reveal>
             ))}
           </ul>
         </section>
       )}
-
     </main>
   );
 }
