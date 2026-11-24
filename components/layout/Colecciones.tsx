@@ -73,7 +73,7 @@ export default function Colecciones() {
               key={c.slug}
               as="div"
               delay={i * 120}
-              className="h-[56dvh] min-h-[24rem] w-[72vw] shrink-0 snap-center"
+              className="h-[56svh] min-h-[24rem] w-[72vw] shrink-0 snap-center"
             >
               <a
                 href={`/colecciones#${c.slug}`}
