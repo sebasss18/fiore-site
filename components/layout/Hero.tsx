@@ -186,7 +186,8 @@ export default function Hero({ products }: { products: Product[] }) {
                     src={product.image}
                     alt={product.name}
                     fill
-                    sizes="30vw"
+                    sizes="(max-width: 768px) 78vw, 30vw"
+                    quality={90}
                     className={`object-cover transition-transform duration-[1400ms] ${ease} group-hover:scale-105`}
                   />
                 ) : (

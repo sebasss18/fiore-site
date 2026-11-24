@@ -5,6 +5,8 @@ import { uploadPresigned } from "@vercel/blob/client";
 import {
   useActionState,
   useState,
+  useEffect,
+  useRef,
   useTransition,
   type ChangeEvent,
 } from "react";
@@ -48,6 +50,33 @@ export default function ProductManager({ products }: { products: Product[] }) {
   const [isPending, startTransition] = useTransition();
   const [selectedCollection, setSelectedCollection] =
     useState<ProductCollection | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState<{
+    id: number;
+    success: boolean;
+    message: string;
+  } | null>(null);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    if (creating || editing) {
+      editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [creating, editing]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const hide = setTimeout(() => setLeaving(true), 3700);
+    const clear = setTimeout(() => {
+      setNotice(null);
+      setLeaving(false);
+    }, 4100);
+    return () => {
+      clearTimeout(hide);
+      clearTimeout(clear);
+    };
+  }, [notice]);
+
   const visibleProducts = selectedCollection
     ? products.filter((product) => product.collection === selectedCollection)
     : products;
@@ -67,6 +96,55 @@ export default function ProductManager({ products }: { products: Product[] }) {
 
   return (
     <section>
+      <style>{`
+        @keyframes toast-in {
+          from { opacity: 0; transform: translate(-50%, 12px); }
+          to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        @keyframes toast-out {
+          from { opacity: 1; transform: translate(-50%, 0); }
+          to { opacity: 0; transform: translate(-50%, 8px); }
+        }
+        @keyframes toast-bar {
+          from { transform: scaleX(1); }
+          to { transform: scaleX(0); }
+        }
+        @keyframes editor-in {
+          from { opacity: 0; transform: translateY(-8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-in {
+          animation: toast-in 0.3s ease-out forwards;
+        }
+        .toast-out {
+          animation: toast-out 0.3s ease-in forwards;
+        }
+        .toast-bar {
+          animation: toast-bar 3.7s linear forwards;
+        }
+        .editor-in {
+          animation: editor-in 0.3s ease-out both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .toast-in, .toast-out, .toast-bar, .editor-in {
+            animation-duration: 0.01ms;
+          }
+        }
+      `}</style>
+
+      {notice && (
+        <div
+          aria-live="polite"
+          className={`fixed bottom-6 left-1/2 z-50 w-[min(92vw,22rem)] overflow-hidden px-5 py-4 text-center text-xs uppercase tracking-[0.15em] text-cream shadow-lg ${
+            notice.success ? "bg-green-800" : "bg-red-800"
+          } ${leaving ? "toast-out" : "toast-in"}`}
+          key={notice.id}
+          role="status"
+        >
+          {notice.message}
+          <span className="toast-bar absolute bottom-0 left-0 h-[2px] w-full origin-left bg-cream/50" />
+        </div>
+      )}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[10px] uppercase tracking-[0.3em] text-ink/50">
@@ -133,21 +211,25 @@ export default function ProductManager({ products }: { products: Product[] }) {
           })}
         </div>
       </div>
-
       {(creating || editing) && (
-        <ProductEditor
-          key={editing?.id ?? "new-product"}
-          product={editing}
-          onClose={() => {
-            setCreating(false);
-            setEditing(null);
-          }}
-        />
+        <div className="editor-in scroll-mt-6" ref={editorRef}>
+          <ProductEditor
+            key={editing?.id ?? "new-product"}
+            product={editing}
+            onResult={(success, message) =>
+              setNotice({ id: Date.now(), success, message })
+            }
+            onClose={() => {
+              setCreating(false);
+              setEditing(null);
+            }}
+          />
+        </div>
       )}
 
       {products.length ? (
         visibleProducts.length ? (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-[minmax(0,32rem)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visibleProducts.map((product) => (
               <li
                 className="border border-ink/10 bg-white/30 p-4"
@@ -162,6 +244,7 @@ export default function ProductManager({ products }: { products: Product[] }) {
                       className="object-cover"
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      quality={90}
                       src={product.image}
                     />
                   ) : (
@@ -232,14 +315,33 @@ export default function ProductManager({ products }: { products: Product[] }) {
 function ProductEditor({
   product,
   onClose,
+  onResult,
 }: {
   product: Product | null;
   onClose: () => void;
+  onResult: (success: boolean, message: string) => void;
 }) {
   const [state, formAction, pending] = useActionState(
     saveProduct,
     initialState,
   );
+  const onCloseRef = useRef(onClose);
+  const onResultRef = useRef(onResult);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    onResultRef.current = onResult;
+  }, [onResult]);
+
+  useEffect(() => {
+    if (!state.message) return;
+    onResultRef.current(state.success, state.message);
+    if (state.success) onCloseRef.current();
+  }, [state]);
+
   const [image, setImage] = useState(product?.image ?? "");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -370,6 +472,7 @@ function ProductEditor({
                 className="object-cover"
                 fill
                 sizes="(max-width: 768px) 100vw, 40vw"
+                quality={90}
                 src={image}
               />
             </span>
@@ -409,14 +512,6 @@ function ProductEditor({
         {uploadError && (
           <p aria-live="polite" className="mt-3 text-sm text-red-800">
             {uploadError}
-          </p>
-        )}
-        {state.message && (
-          <p
-            aria-live="polite"
-            className={`mt-3 text-sm ${state.success ? "text-green-800" : "text-red-800"}`}
-          >
-            {state.message}
           </p>
         )}
         <div className="mt-7 flex flex-wrap gap-3">
