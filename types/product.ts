@@ -19,5 +19,6 @@ export type Product = {
   description: string;
   quantity: number;
   collection: ProductCollection | null;
+  catalogSectionId: string | null;
   tone: string;
 };

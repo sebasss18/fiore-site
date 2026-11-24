@@ -37,6 +37,10 @@ async function ensureProductTable() {
   `;
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS collection TEXT`;
   await sql`
+    ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS catalog_section_id TEXT
+  `;
+  await sql`
     CREATE TABLE IF NOT EXISTS site_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -75,7 +79,8 @@ export async function getProducts(): Promise<Product[]> {
   await connection();
   const sql = await ensureProductTable();
   const rows = await sql`
-    SELECT id, name, price, image, description, quantity, collection, tone
+    SELECT id, name, price, image, description, quantity, collection,
+      catalog_section_id, tone
     FROM products
     ORDER BY display_order ASC, created_at ASC
   `;
@@ -91,6 +96,10 @@ export async function getProducts(): Promise<Product[]> {
       typeof row.collection === "string" && isProductCollection(row.collection)
         ? row.collection
         : null,
+    catalogSectionId:
+      typeof row.catalog_section_id === "string"
+        ? row.catalog_section_id
+        : null,
     tone: String(row.tone),
   }));
 }
@@ -103,6 +112,7 @@ export async function saveProduct(input: {
   description: string;
   quantity: number;
   collection: ProductCollection | null;
+  catalogSectionId: string | null;
 }) {
   const sql = await ensureProductTable();
 
@@ -114,7 +124,8 @@ export async function saveProduct(input: {
           image = ${input.image},
           description = ${input.description},
           quantity = ${input.quantity},
-          collection = ${input.collection}
+          collection = ${input.collection},
+          catalog_section_id = ${input.catalogSectionId}
       WHERE id = ${input.id}
     `;
     return;
@@ -126,7 +137,8 @@ export async function saveProduct(input: {
 
   await sql`
     INSERT INTO products (
-      id, name, price, image, description, quantity, collection, tone, display_order
+      id, name, price, image, description, quantity, collection,
+      catalog_section_id, tone, display_order
     )
     SELECT
       ${id},
@@ -136,6 +148,7 @@ export async function saveProduct(input: {
       ${input.description},
       ${input.quantity},
       ${input.collection},
+      ${input.catalogSectionId},
       ${tone},
       COALESCE((SELECT MAX(display_order) + 1 FROM products), 0)
   `;

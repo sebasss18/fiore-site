@@ -11,8 +11,11 @@ import {
   type ChangeEvent,
 } from "react";
 import {
+  deleteCatalogSection,
   deleteProduct,
   saveProduct,
+  saveCatalogSection,
+  type CatalogSectionActionState,
   type ProductActionState,
 } from "@/app/(admin)/admin/actions";
 import {
@@ -20,8 +23,13 @@ import {
   type Product,
   type ProductCollection,
 } from "@/types/product";
+import type { CatalogSection } from "@/lib/catalog";
 
 const initialState: ProductActionState = { message: "", success: false };
+const initialCatalogSectionState: CatalogSectionActionState = {
+  message: "",
+  success: false,
+};
 
 function formatPrice(price: number) {
   return new Intl.NumberFormat("es-MX", {
@@ -43,7 +51,13 @@ function isPublicBlobUrl(value: string) {
   }
 }
 
-export default function ProductManager({ products }: { products: Product[] }) {
+export default function ProductManager({
+  products,
+  catalogSections,
+}: {
+  products: Product[];
+  catalogSections: CatalogSection[];
+}) {
   const [editing, setEditing] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
@@ -273,11 +287,19 @@ export default function ProductManager({ products }: { products: Product[] }) {
           })}
         </div>
       </div>
+      <CatalogManager
+        catalogSections={catalogSections}
+        products={products}
+        onNotice={(success, message) =>
+          setNotice({ id: Date.now(), success, message })
+        }
+      />
       {(creating || editing) && (
         <div className="editor-in scroll-mt-6" ref={editorRef}>
           <ProductEditor
             key={editing?.id ?? "new-product"}
             product={editing}
+            catalogSections={catalogSections}
             onResult={(success, message) =>
               setNotice({ id: Date.now(), success, message })
             }
@@ -425,6 +447,13 @@ export default function ProductManager({ products }: { products: Product[] }) {
                       {product.quantity}{" "}
                       {product.quantity === 1 ? "pieza" : "piezas"} disponibles
                     </p>
+                    {product.catalogSectionId && (
+                      <p className="mt-2 text-[9px] uppercase tracking-[0.15em] text-caramel">
+                        {catalogSections.find(
+                          (section) => section.id === product.catalogSectionId,
+                        )?.name ?? "Sección del catálogo"}
+                      </p>
+                    )}
                   </div>
                   {!selecting && (
                     <div className="flex shrink-0 gap-3 text-[9px] uppercase tracking-[0.15em]">
@@ -476,12 +505,175 @@ export default function ProductManager({ products }: { products: Product[] }) {
   );
 }
 
+function CatalogManager({
+  catalogSections,
+  products,
+  onNotice,
+}: {
+  catalogSections: CatalogSection[];
+  products: Product[];
+  onNotice: (success: boolean, message: string) => void;
+}) {
+  const [editing, setEditing] = useState<CatalogSection | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [state, formAction, pending] = useActionState(
+    saveCatalogSection,
+    initialCatalogSectionState,
+  );
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const onNoticeRef = useRef(onNotice);
+
+  useEffect(() => {
+    onNoticeRef.current = onNotice;
+  }, [onNotice]);
+
+  useEffect(() => {
+    if (!state.message) return;
+    onNoticeRef.current(state.success, state.message);
+    if (state.success) {
+      const timeoutId = window.setTimeout(() => {
+        setCreating(false);
+        setEditing(null);
+      }, 0);
+      return () => window.clearTimeout(timeoutId);
+    }
+  }, [state]);
+
+  async function removeSection(section: CatalogSection) {
+    const count = products.filter(
+      (product) => product.catalogSectionId === section.id,
+    ).length;
+    const detail =
+      count > 0
+        ? ` ${count === 1 ? "El producto asignado quedará" : `Los ${count} productos asignados quedarán`} sin sección.`
+        : "";
+    if (!window.confirm(`¿Quieres eliminar “${section.name}”?${detail}`))
+      return;
+    setDeletingId(section.id);
+    try {
+      await deleteCatalogSection(section.id);
+      onNotice(true, "Sección eliminada.");
+    } catch {
+      onNotice(false, "No se pudo eliminar la sección.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <section className="mb-12 border-t border-ink/15 pt-8">
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <h2 className="mt-1 font-display text-3xl">Catálogo</h2>
+        </div>
+        <button
+          className="border border-ink/20 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-ink/70 transition-colors hover:border-ink hover:text-ink"
+          onClick={() => {
+            setEditing(null);
+            setCreating(true);
+          }}
+          type="button"
+        >
+          + Agregar sección
+        </button>
+      </div>
+
+      {(creating || editing) && (
+        <form
+          action={formAction}
+          className="mb-5 flex flex-wrap items-end gap-3 border border-ink/15 bg-white/40 p-4"
+        >
+          <input name="id" type="hidden" value={editing?.id ?? ""} />
+          <label className="min-w-64 flex-1 text-xs uppercase tracking-[0.15em]">
+            Nombre de la sección
+            <input
+              className="mt-2 block w-full border-b border-ink/25 bg-transparent px-0 py-3 text-base normal-case tracking-normal outline-none focus:border-caramel"
+              defaultValue={editing?.name ?? ""}
+              key={editing?.id ?? "new-section"}
+              maxLength={100}
+              name="name"
+              placeholder="Ej. Anillos, Colección novia"
+              required
+            />
+          </label>
+          <button
+            className="bg-ink px-5 py-3 text-[10px] uppercase tracking-[0.2em] text-cream disabled:opacity-50"
+            disabled={pending}
+            type="submit"
+          >
+            {pending ? "Guardando…" : "Guardar"}
+          </button>
+          <button
+            className="px-3 py-3 text-[10px] uppercase tracking-[0.2em] text-ink/60"
+            onClick={() => {
+              setCreating(false);
+              setEditing(null);
+            }}
+            type="button"
+          >
+            Cancelar
+          </button>
+        </form>
+      )}
+
+      {catalogSections.length ? (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {catalogSections.map((section) => {
+            const count = products.filter(
+              (product) => product.catalogSectionId === section.id,
+            ).length;
+            return (
+              <li
+                className="flex items-center justify-between gap-3 border border-ink/10 bg-white/30 px-4 py-4"
+                key={section.id}
+              >
+                <div>
+                  <p className="font-display text-xl">{section.name}</p>
+                  <p className="mt-1 text-xs text-ink/50">
+                    {count} {count === 1 ? "producto" : "productos"}
+                  </p>
+                </div>
+                <div className="flex gap-3 text-[9px] uppercase tracking-[0.15em]">
+                  <button
+                    className="text-caramel underline underline-offset-4"
+                    onClick={() => {
+                      setCreating(false);
+                      setEditing(section);
+                    }}
+                    type="button"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    className="text-ink/50 underline underline-offset-4 disabled:opacity-40"
+                    disabled={deletingId === section.id}
+                    onClick={() => removeSection(section)}
+                    type="button"
+                  >
+                    {deletingId === section.id ? "Eliminando…" : "Eliminar"}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="border border-dashed border-ink/20 px-5 py-8 text-center text-xs uppercase tracking-[0.15em] text-ink/50">
+          Aún no hay secciones de catálogo
+        </p>
+      )}
+    </section>
+  );
+}
+
 function ProductEditor({
   product,
+  catalogSections,
   onClose,
   onResult,
 }: {
   product: Product | null;
+  catalogSections: CatalogSection[];
   onClose: () => void;
   onResult: (success: boolean, message: string) => void;
 }) {
@@ -617,6 +809,21 @@ function ProductEditor({
               {PRODUCT_COLLECTIONS.map((collection) => (
                 <option key={collection.id} value={collection.id}>
                   {collection.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-xs uppercase tracking-[0.15em]">
+            Sección del catálogo (opcional)
+            <select
+              className="mt-2 block w-full border-b border-ink/25 bg-transparent px-0 py-3 text-base normal-case tracking-normal outline-none focus:border-caramel"
+              defaultValue={product?.catalogSectionId ?? ""}
+              name="catalogSection"
+            >
+              <option value="">Sin sección</option>
+              {catalogSections.map((section) => (
+                <option key={section.id} value={section.id}>
+                  {section.name}
                 </option>
               ))}
             </select>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import ProductManager from "@/components/admin/ProductManager";
 import { getProducts } from "@/lib/products";
+import { getCatalogSections } from "@/lib/catalog";
 
 export default function AdminPage() {
   return (
@@ -31,7 +32,10 @@ async function AdminDashboard() {
   const session = await auth();
   if (session?.user?.id !== "1") redirect("/login");
 
-  const products = await getProducts();
+  const [products, catalogSections] = await Promise.all([
+    getProducts(),
+    getCatalogSections(),
+  ]);
 
   return (
     <main className="min-h-screen bg-cream text-ink">
@@ -89,7 +93,10 @@ async function AdminDashboard() {
         </header>
 
         <div className="border-t border-ink/15 pb-24 pt-12">
-          <ProductManager products={products} />
+          <ProductManager
+            products={products}
+            catalogSections={catalogSections}
+          />
         </div>
       </div>
     </main>

@@ -6,9 +6,19 @@ import {
   deleteProduct as deleteProductRecord,
   saveProduct as saveProductRecord,
 } from "@/lib/products";
+import {
+  deleteCatalogSection as deleteCatalogSectionRecord,
+  getCatalogSections,
+  saveCatalogSection as saveCatalogSectionRecord,
+} from "@/lib/catalog";
 import { isProductCollection } from "@/types/product";
 
 export type ProductActionState = {
+  message: string;
+  success: boolean;
+};
+
+export type CatalogSectionActionState = {
   message: string;
   success: boolean;
 };
@@ -37,6 +47,7 @@ export async function saveProduct(
   const priceValue = readText(formData, "price", 20);
   const quantityValue = readText(formData, "quantity", 10);
   const collectionValue = readText(formData, "collection", 20);
+  const catalogSectionValue = readText(formData, "catalogSection", 100);
   const price = Number(priceValue);
   const quantity = Number(quantityValue);
 
@@ -50,6 +61,14 @@ export async function saveProduct(
   }
   if (collectionValue && !isProductCollection(collectionValue)) {
     return { message: "Selecciona una colección válida.", success: false };
+  }
+  let catalogSectionId: string | null = null;
+  if (catalogSectionValue) {
+    const sections = await getCatalogSections();
+    if (!sections.some((section) => section.id === catalogSectionValue)) {
+      return { message: "Selecciona una sección válida.", success: false };
+    }
+    catalogSectionId = catalogSectionValue;
   }
 
   let imageUrl: string | null = null;
@@ -76,9 +95,11 @@ export async function saveProduct(
     description,
     quantity,
     collection: isProductCollection(collectionValue) ? collectionValue : null,
+    catalogSectionId,
   });
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/colecciones");
 
   return { message: "Producto guardado.", success: true };
 }
@@ -89,4 +110,35 @@ export async function deleteProduct(id: string) {
   await deleteProductRecord(id);
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/colecciones");
+}
+
+export async function saveCatalogSection(
+  _previousState: CatalogSectionActionState,
+  formData: FormData,
+): Promise<CatalogSectionActionState> {
+  await requireAdmin();
+
+  const id = readText(formData, "id", 100);
+  const name = readText(formData, "name", 100);
+  if (!name) {
+    return { message: "Escribe el nombre de la sección.", success: false };
+  }
+
+  await saveCatalogSectionRecord({ id: id || null, name });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/colecciones");
+  return { message: "Sección guardada.", success: true };
+}
+
+export async function deleteCatalogSection(id: string) {
+  await requireAdmin();
+  if (!id || id.length > 100) {
+    throw new Error("La sección no es válida.");
+  }
+  await deleteCatalogSectionRecord(id);
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/colecciones");
 }
