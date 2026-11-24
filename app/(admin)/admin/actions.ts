@@ -6,6 +6,7 @@ import {
   deleteProduct as deleteProductRecord,
   saveProduct as saveProductRecord,
 } from "@/lib/products";
+import { isProductCollection } from "@/types/product";
 
 export type ProductActionState = {
   message: string;
@@ -14,7 +15,8 @@ export type ProductActionState = {
 
 function readText(formData: FormData, key: string, maximumLength: number) {
   const value = formData.get(key);
-  if (typeof value !== "string") throw new Error(`El campo ${key} no es válido.`);
+  if (typeof value !== "string")
+    throw new Error(`El campo ${key} no es válido.`);
   const text = value.trim();
   if (text.length > maximumLength) {
     throw new Error(`El campo ${key} es demasiado largo.`);
@@ -34,15 +36,20 @@ export async function saveProduct(
   const image = readText(formData, "image", 2_000);
   const priceValue = readText(formData, "price", 20);
   const quantityValue = readText(formData, "quantity", 10);
+  const collectionValue = readText(formData, "collection", 20);
   const price = Number(priceValue);
   const quantity = Number(quantityValue);
 
-  if (!name) return { message: "Escribe el nombre del producto.", success: false };
+  if (!name)
+    return { message: "Escribe el nombre del producto.", success: false };
   if (!Number.isFinite(price) || price < 0 || price > 999_999_999) {
     return { message: "Escribe un precio válido.", success: false };
   }
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > 1_000_000) {
     return { message: "Escribe una cantidad válida.", success: false };
+  }
+  if (collectionValue && !isProductCollection(collectionValue)) {
+    return { message: "Selecciona una colección válida.", success: false };
   }
 
   let imageUrl: string | null = null;
@@ -68,6 +75,7 @@ export async function saveProduct(
     image: imageUrl,
     description,
     quantity,
+    collection: isProductCollection(collectionValue) ? collectionValue : null,
   });
   revalidatePath("/");
   revalidatePath("/admin");

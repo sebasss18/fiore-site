@@ -2,7 +2,11 @@ import "server-only";
 import { neon } from "@neondatabase/serverless";
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
-import type { Product } from "@/types/product";
+import {
+  isProductCollection,
+  type Product,
+  type ProductCollection,
+} from "@/types/product";
 
 function getSql() {
   const databaseUrl = process.env.DATABASE_URL;
@@ -25,11 +29,13 @@ async function ensureProductTable() {
       image TEXT,
       description TEXT NOT NULL DEFAULT '',
       quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+      collection TEXT,
       tone TEXT NOT NULL DEFAULT 'bg-gold/20',
       display_order INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS collection TEXT`;
   await sql`
     CREATE TABLE IF NOT EXISTS site_settings (
       key TEXT PRIMARY KEY,
@@ -69,7 +75,7 @@ export async function getProducts(): Promise<Product[]> {
   await connection();
   const sql = await ensureProductTable();
   const rows = await sql`
-    SELECT id, name, price, image, description, quantity, tone
+    SELECT id, name, price, image, description, quantity, collection, tone
     FROM products
     ORDER BY display_order ASC, created_at ASC
   `;
@@ -81,6 +87,10 @@ export async function getProducts(): Promise<Product[]> {
     image: typeof row.image === "string" ? row.image : null,
     description: String(row.description),
     quantity: Number(row.quantity),
+    collection:
+      typeof row.collection === "string" && isProductCollection(row.collection)
+        ? row.collection
+        : null,
     tone: String(row.tone),
   }));
 }
@@ -92,6 +102,7 @@ export async function saveProduct(input: {
   image: string | null;
   description: string;
   quantity: number;
+  collection: ProductCollection | null;
 }) {
   const sql = await ensureProductTable();
 
@@ -102,7 +113,8 @@ export async function saveProduct(input: {
           price = ${input.price},
           image = ${input.image},
           description = ${input.description},
-          quantity = ${input.quantity}
+          quantity = ${input.quantity},
+          collection = ${input.collection}
       WHERE id = ${input.id}
     `;
     return;
@@ -114,7 +126,7 @@ export async function saveProduct(input: {
 
   await sql`
     INSERT INTO products (
-      id, name, price, image, description, quantity, tone, display_order
+      id, name, price, image, description, quantity, collection, tone, display_order
     )
     SELECT
       ${id},
@@ -123,6 +135,7 @@ export async function saveProduct(input: {
       ${input.image},
       ${input.description},
       ${input.quantity},
+      ${input.collection},
       ${tone},
       COALESCE((SELECT MAX(display_order) + 1 FROM products), 0)
   `;

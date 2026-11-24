@@ -13,7 +13,11 @@ import {
   saveProduct,
   type ProductActionState,
 } from "@/app/(admin)/admin/actions";
-import type { Product } from "@/types/product";
+import {
+  PRODUCT_COLLECTIONS,
+  type Product,
+  type ProductCollection,
+} from "@/types/product";
 
 const initialState: ProductActionState = { message: "", success: false };
 
@@ -30,6 +34,11 @@ export default function ProductManager({ products }: { products: Product[] }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [selectedCollection, setSelectedCollection] =
+    useState<ProductCollection | null>(null);
+  const visibleProducts = selectedCollection
+    ? products.filter((product) => product.collection === selectedCollection)
+    : products;
 
   function remove(id: string, name: string) {
     if (!window.confirm(`¿Quieres eliminar “${name}” de tu página?`)) return;
@@ -70,6 +79,49 @@ export default function ProductManager({ products }: { products: Product[] }) {
         </p>
       )}
 
+      <div className="mb-8">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="mt-1 font-display text-3xl">Colecciones</h2>
+          </div>
+          <button
+            aria-pressed={selectedCollection === null}
+            className={`text-[10px] uppercase tracking-[0.2em] underline underline-offset-4 ${
+              selectedCollection === null ? "text-caramel" : "text-ink/50"
+            }`}
+            onClick={() => setSelectedCollection(null)}
+            type="button"
+          >
+            Todos los productos ({products.length})
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {PRODUCT_COLLECTIONS.map((collection) => {
+            const count = products.filter(
+              (product) => product.collection === collection.id,
+            ).length;
+            const selected = selectedCollection === collection.id;
+
+            return (
+              <button
+                aria-pressed={selected}
+                className={`flex items-center justify-between border px-4 py-4 text-left transition-colors ${
+                  selected
+                    ? "border-ink bg-ink text-cream"
+                    : "border-ink/15 bg-white/30 hover:border-caramel"
+                }`}
+                key={collection.id}
+                onClick={() => setSelectedCollection(collection.id)}
+                type="button"
+              >
+                <span className="font-display text-xl">{collection.label}</span>
+                <span className="text-xs opacity-60">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {(creating || editing) && (
         <ProductEditor
           key={editing?.id ?? "new-product"}
@@ -82,61 +134,75 @@ export default function ProductManager({ products }: { products: Product[] }) {
       )}
 
       {products.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
-            <li
-              className="border border-ink/10 bg-white/30 p-4"
-              key={product.id}
-            >
-              <div
-                className={`relative mb-4 aspect-[4/3] overflow-hidden ${product.tone}`}
+        visibleProducts.length ? (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleProducts.map((product) => (
+              <li
+                className="border border-ink/10 bg-white/30 p-4"
+                key={product.id}
               >
-                {product.image ? (
-                  <Image
-                    alt={product.name}
-                    className="object-cover"
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    src={product.image}
-                  />
-                ) : (
-                  <span className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-ink/25" />
-                )}
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="truncate font-display text-2xl">{product.name}</h2>
-                  <p className="mt-1 text-sm text-caramel">
-                    {formatPrice(product.price)} MXN
-                  </p>
-                  <p className="mt-1 text-xs text-ink/55">
-                    {product.quantity} {product.quantity === 1 ? "pieza" : "piezas"} disponibles
-                  </p>
+                <div
+                  className={`relative mb-4 aspect-[4/3] overflow-hidden ${product.tone}`}
+                >
+                  {product.image ? (
+                    <Image
+                      alt={product.name}
+                      className="object-cover"
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      src={product.image}
+                    />
+                  ) : (
+                    <span className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-ink/25" />
+                  )}
                 </div>
-                <div className="flex shrink-0 gap-3 text-[9px] uppercase tracking-[0.15em]">
-                  <button
-                    className="text-caramel underline underline-offset-4"
-                    onClick={() => {
-                      setCreating(false);
-                      setEditing(product);
-                    }}
-                    type="button"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    className="text-ink/50 underline underline-offset-4 disabled:opacity-40"
-                    disabled={isPending}
-                    onClick={() => remove(product.id, product.name)}
-                    type="button"
-                  >
-                    Eliminar
-                  </button>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-display text-2xl">
+                      {product.name}
+                    </h2>
+                    <p className="mt-1 text-sm text-caramel">
+                      {formatPrice(product.price)} MXN
+                    </p>
+                    <p className="mt-1 text-xs text-ink/55">
+                      {product.quantity}{" "}
+                      {product.quantity === 1 ? "pieza" : "piezas"} disponibles
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-3 text-[9px] uppercase tracking-[0.15em]">
+                    <button
+                      className="text-caramel underline underline-offset-4"
+                      onClick={() => {
+                        setCreating(false);
+                        setEditing(product);
+                      }}
+                      type="button"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      className="text-ink/50 underline underline-offset-4 disabled:opacity-40"
+                      disabled={isPending}
+                      onClick={() => remove(product.id, product.name)}
+                      type="button"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="border border-dashed border-ink/20 px-6 py-16 text-center">
+            <p className="font-display text-3xl">
+              No hay productos en esta colección
+            </p>
+            <p className="mt-3 text-sm text-ink/60">
+              Puedes asignarlos al editar cada producto.
+            </p>
+          </div>
+        )
       ) : (
         !creating && (
           <div className="border border-dashed border-ink/20 px-6 py-16 text-center">
@@ -158,7 +224,10 @@ function ProductEditor({
   product: Product | null;
   onClose: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(saveProduct, initialState);
+  const [state, formAction, pending] = useActionState(
+    saveProduct,
+    initialState,
+  );
   const [image, setImage] = useState(product?.image ?? "");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -253,19 +322,44 @@ function ProductEditor({
               rows={2}
             />
           </label>
+          <label className="block text-xs uppercase tracking-[0.15em]">
+            Colección (opcional)
+            <select
+              className="mt-2 block w-full border-b border-ink/25 bg-transparent px-0 py-3 text-base normal-case tracking-normal outline-none focus:border-caramel"
+              defaultValue={product?.collection ?? ""}
+              name="collection"
+            >
+              <option value="">Sin colección</option>
+              {PRODUCT_COLLECTIONS.map((collection) => (
+                <option key={collection.id} value={collection.id}>
+                  {collection.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
       <div>
-        <p className="mb-3 text-xs uppercase tracking-[0.15em]">Foto del producto</p>
+        <p className="mb-3 text-xs uppercase tracking-[0.15em]">
+          Foto del producto
+        </p>
         <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-ink/25 bg-cream/60 text-center transition-colors hover:border-caramel">
           {image ? (
             <span className="relative block aspect-[4/3] w-full">
-              <Image alt="Vista previa del producto" className="object-cover" fill sizes="(max-width: 768px) 100vw, 40vw" src={image} />
+              <Image
+                alt="Vista previa del producto"
+                className="object-cover"
+                fill
+                sizes="(max-width: 768px) 100vw, 40vw"
+                src={image}
+              />
             </span>
           ) : (
             <span className="px-6 py-10">
-              <span className="block font-display text-2xl">Elegir una foto</span>
+              <span className="block font-display text-2xl">
+                Elegir una foto
+              </span>
               <span className="mt-2 block text-xs text-ink/55">
                 JPG, PNG o WebP · máximo 5 MB
               </span>

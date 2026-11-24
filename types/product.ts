@@ -1,3 +1,16 @@
+export const PRODUCT_COLLECTIONS = [
+  { id: "primavera", label: "Primavera" },
+  { id: "verano", label: "Verano" },
+  { id: "otono", label: "Otoño" },
+  { id: "invierno", label: "Invierno" },
+] as const;
+
+export type ProductCollection = (typeof PRODUCT_COLLECTIONS)[number]["id"];
+
+export function isProductCollection(value: string): value is ProductCollection {
+  return PRODUCT_COLLECTIONS.some((collection) => collection.id === value);
+}
+
 export type Product = {
   id: string;
   name: string;
@@ -5,5 +18,6 @@ export type Product = {
   image: string | null;
   description: string;
   quantity: number;
+  collection: ProductCollection | null;
   tone: string;
 };
