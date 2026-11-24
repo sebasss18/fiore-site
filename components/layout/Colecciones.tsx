@@ -68,11 +68,9 @@ export default function Colecciones() {
 
       <div className="md:hidden">
         <div className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {colecciones.map((c, i) => (
-            <Reveal
+          {colecciones.map((c) => (
+            <div
               key={c.slug}
-              as="div"
-              delay={i * 120}
               className="h-[56svh] min-h-[24rem] w-[72vw] shrink-0 snap-center"
             >
               <a
@@ -105,7 +103,7 @@ export default function Colecciones() {
                   </div>
                 </div>
               </a>
-            </Reveal>
+            </div>
           ))}
         </div>
       </div>
