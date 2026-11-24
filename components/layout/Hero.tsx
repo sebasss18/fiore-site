@@ -8,7 +8,7 @@ import type { Product } from "@/types/product";
 const ease = "ease-[cubic-bezier(0.76,0,0.24,1)]";
 const soft = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 
-const SMOOTHING = 0.075;
+const SMOOTHING_MS = 45;
 
 function toRoman(value: number): string {
   const map: [number, string][] = [
@@ -63,22 +63,13 @@ export default function Hero({ products }: { products: Product[] }) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    let touching = window.matchMedia(
-      "(hover: none) and (pointer: coarse)",
-    ).matches;
-    const onTouch = () => {
-      touching = true;
-    };
-    const onWheel = () => {
-      touching = false;
-    };
-
     let target = 0;
     let current = 0;
     let distance = 0;
     let sectionTop = 0;
     let raf = 0;
     let running = false;
+    let lastFrame = 0;
 
     const measure = () => {
       distance = Math.max(
@@ -101,12 +92,15 @@ export default function Hero({ products }: { products: Product[] }) {
       bar.style.transform = `scaleX(${current})`;
     };
 
-    const tick = () => {
-      const factor = reduce || touching ? 1 : SMOOTHING;
+    const tick = (timestamp: number) => {
+      const delta = lastFrame ? Math.min(timestamp - lastFrame, 50) : 16;
+      lastFrame = timestamp;
+      const factor = reduce ? 1 : 1 - Math.exp(-delta / SMOOTHING_MS);
       current += (target - current) * factor;
       if (Math.abs(target - current) < 0.0004) {
         current = target;
         running = false;
+        lastFrame = 0;
         apply();
         return;
       }
@@ -134,14 +128,10 @@ export default function Hero({ products }: { products: Product[] }) {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
-    window.addEventListener("touchstart", onTouch, { passive: true });
-    window.addEventListener("wheel", onWheel, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("touchstart", onTouch);
-      window.removeEventListener("wheel", onWheel);
     };
   }, []);
 
