@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -207,19 +208,25 @@ export default function Header() {
         <Link
           href="/"
           onClick={() => setOpen(false)}
-          className={`flex origin-left flex-col leading-none transition-all duration-700 ${ease} ${tone} ${
+          className={`relative block size-16 shrink-0 origin-left transition-transform duration-700 ${ease} ${
             scrolled ? "scale-75" : "scale-100"
           }`}
         >
-          <span className="font-display text-3xl uppercase tracking-[0.25em] md:text-5xl">
-            Fioré
-          </span>
           <span
-            className={`mt-1 pl-1 text-[9px] uppercase tracking-[0.6em] transition-colors duration-700 ${
-              open ? "text-cream/70" : "text-caramel"
+            aria-hidden
+            className={`pointer-events-none absolute -inset-[2px] rounded-full border transition-colors duration-700 ${
+              open ? "border-cream/50" : "border-gold/60"
             }`}
-          >
-            Joyería
+          />
+          <span className="block size-full overflow-hidden rounded-full">
+            <Image
+              src="/fiore-logo.png"
+              alt="Fioré Joyería"
+              width={1563}
+              height={1563}
+              loading="eager"
+              className="h-full w-full translate-y-1 scale-[1.8] object-cover"
+            />
           </span>
         </Link>
 

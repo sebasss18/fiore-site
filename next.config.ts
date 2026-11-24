@@ -1,4 +1,4 @@
-// Configuración de Next.js, caché y Turbopack.
+// Configura imágenes, caché y Turbopack de Next.js.
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {

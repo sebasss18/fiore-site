@@ -63,8 +63,6 @@ export default function Hero({ products }: { products: Product[] }) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    // Solo celular/tablet: sigue el dedo sin retraso (ya trae su propia inercia).
-    // Escritorio (rueda/trackpad): smooth scroll original.
     let touching = window.matchMedia(
       "(hover: none) and (pointer: coarse)",
     ).matches;
@@ -83,8 +81,6 @@ export default function Hero({ products }: { products: Product[] }) {
     let lastWidth = window.innerWidth;
 
     const measure = () => {
-      // Se mide contra el contenedor visible. El +1 evita que el redondeo
-      // deje una línea del panel anterior a la izquierda al llegar al final.
       distance = Math.max(
         0,
         Math.ceil(track.getBoundingClientRect().width - sticky.clientWidth) + 1,
@@ -124,8 +120,6 @@ export default function Hero({ products }: { products: Product[] }) {
     };
 
     const onResize = () => {
-      // En celular, la barra del navegador dispara "resize" solo por cambio
-      // de alto; se ignora para no re-medir a media animación.
       if (touching && window.innerWidth === lastWidth) return;
       lastWidth = window.innerWidth;
       measure();
@@ -218,7 +212,7 @@ export default function Hero({ products }: { products: Product[] }) {
                     alt={product.name}
                     fill
                     sizes="(max-width: 768px) 78vw, 30vw"
-                    quality={90}
+                    quality={85}
                     className={`object-cover transition-transform duration-[1400ms] ${ease} group-hover:scale-105`}
                   />
                 ) : (
@@ -254,7 +248,6 @@ export default function Hero({ products }: { products: Product[] }) {
           ))}
 
           <div className="relative flex h-full w-screen shrink-0 items-center justify-center bg-caramel px-6 text-cream md:px-12">
-            {/* Extiende el café a la derecha para tapar el redondeo del último píxel */}
             <span
               aria-hidden
               className="absolute inset-y-0 left-full w-2 bg-caramel"

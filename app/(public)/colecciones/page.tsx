@@ -6,6 +6,7 @@ import { getProducts } from "@/lib/products";
 import type { Product } from "@/types/product";
 import Reveal from "@/components/Reveal";
 
+// Presenta las colecciones de temporada y sus productos.
 export const metadata: Metadata = {
   title: "Colecciones | Fioré",
   description:
@@ -62,7 +63,6 @@ async function ColeccionesContent() {
 
   return (
     <main className="w-full bg-cream text-ink">
-      {/* encabezado */}
       <header className="px-6 pb-20 pt-36 md:px-12 md:pb-32 md:pt-48">
         <p className="text-[10px] uppercase tracking-[0.4em] text-caramel">
           Colección 2026
@@ -72,7 +72,6 @@ async function ColeccionesContent() {
           <span className="italic text-caramel">una sola firma.</span>
         </h1>
 
-        {/* indice con enlaces a cada sección */}
         <nav
           aria-label="Colecciones"
           className="group/nav mt-12 flex flex-wrap gap-x-8 gap-y-3 md:mt-20"

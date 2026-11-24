@@ -2,6 +2,7 @@
 
 import Reveal from "@/components/Reveal";
 
+// Muestra las colecciones en formatos móvil y escritorio.
 const ease = "ease-[cubic-bezier(0.76,0,0.24,1)]";
 const soft = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 
@@ -65,7 +66,6 @@ export default function Colecciones() {
         </div>
       </Reveal>
 
-      {/* vista de movil */}
       <div className="md:hidden">
         <div className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {colecciones.map((c, i) => (
@@ -110,7 +110,6 @@ export default function Colecciones() {
         </div>
       </div>
 
-      {/* vista de escritorio */}
       <ul className="hidden border-t border-ink/15 md:block">
         {colecciones.map((c, i) => (
           <Reveal

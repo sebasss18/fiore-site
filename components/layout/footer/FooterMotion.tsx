@@ -1,6 +1,6 @@
 "use client";
 
-// Animaciones de entrada y marca tipográfica del pie de página.
+// Revela y anima el contenido tipográfico del pie de página.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const soft = "ease-[cubic-bezier(0.16,1,0.3,1)]";
