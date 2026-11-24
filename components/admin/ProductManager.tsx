@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { upload } from "@vercel/blob/client";
+import { uploadPresigned } from "@vercel/blob/client";
 import {
   useActionState,
   useState,
@@ -27,6 +27,18 @@ function formatPrice(price: number) {
     currency: "MXN",
     maximumFractionDigits: 2,
   }).format(price);
+}
+
+function isPublicBlobUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      url.hostname.endsWith(".public.blob.vercel-storage.com")
+    );
+  } catch {
+    return false;
+  }
 }
 
 export default function ProductManager({ products }: { products: Product[] }) {
@@ -144,7 +156,7 @@ export default function ProductManager({ products }: { products: Product[] }) {
                 <div
                   className={`relative mb-4 aspect-[4/3] overflow-hidden ${product.tone}`}
                 >
-                  {product.image ? (
+                  {product.image && isPublicBlobUrl(product.image) ? (
                     <Image
                       alt={product.name}
                       className="object-cover"
@@ -250,10 +262,16 @@ function ProductEditor({
     setUploading(true);
     setUploadError("");
     try {
-      const blob = await upload(file.name, file, {
+      const blob = await uploadPresigned(file.name, file, {
         access: "public",
         handleUploadUrl: "/api/upload",
       });
+      if (!isPublicBlobUrl(blob.url)) {
+        setUploadError(
+          "El almacén Blob conectado es privado. El catálogo necesita un almacén público para mostrar las fotos.",
+        );
+        return;
+      }
       setImage(blob.url);
     } catch {
       setUploadError("No se pudo subir la imagen. Inténtalo de nuevo.");
@@ -345,7 +363,7 @@ function ProductEditor({
           Foto del producto
         </p>
         <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-ink/25 bg-cream/60 text-center transition-colors hover:border-caramel">
-          {image ? (
+          {image && isPublicBlobUrl(image) ? (
             <span className="relative block aspect-[4/3] w-full">
               <Image
                 alt="Vista previa del producto"
@@ -354,6 +372,11 @@ function ProductEditor({
                 sizes="(max-width: 768px) 100vw, 40vw"
                 src={image}
               />
+            </span>
+          ) : image ? (
+            <span className="px-6 py-10 text-sm text-red-800">
+              Esta foto pertenece a un almacén privado y no puede mostrarse en
+              el catálogo público.
             </span>
           ) : (
             <span className="px-6 py-10">
