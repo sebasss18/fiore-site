@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type NavLink = { label: string; href: string };
 
@@ -11,6 +11,14 @@ const links: NavLink[] = [
   { label: "Colecciones", href: "/colecciones" },
   { label: "Historia", href: "/historia" },
   { label: "Info", href: "/info" },
+];
+
+const socials: NavLink[] = [
+  { label: "Instagram", href: "https://www.instagram.com/fiorejoyeriaa" },
+  {
+    label: "TikTok",
+    href: "https://www.tiktok.com/@fiore.joyeria?is_from_webapp=1&sender_device=pc",
+  },
 ];
 
 const numerals: string[] = ["I", "II", "III"];
@@ -27,6 +35,9 @@ export default function Header() {
   const [open, setOpen] = useState<boolean>(false);
   const [scrolled, setScrolled] = useState<boolean>(false);
   const [hidden, setHidden] = useState<boolean>(false);
+  const [socialsOpen, setSocialsOpen] = useState<boolean>(false);
+  const socialsRef = useRef<HTMLDivElement>(null);
+  const socialsMobileRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -92,7 +103,10 @@ export default function Header() {
     document.body.style.overflow = open ? "hidden" : "";
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        setSocialsOpen(false);
+      }
     };
 
     window.addEventListener("keydown", onKey);
@@ -101,6 +115,27 @@ export default function Header() {
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!socialsOpen) return;
+
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (socialsRef.current?.contains(target)) return;
+      if (socialsMobileRef.current?.contains(target)) return;
+      setSocialsOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSocialsOpen(false);
+    };
+
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [socialsOpen]);
 
   const tone = open ? "text-cream" : "text-ink";
   const enter = (ms: number) => ({ transitionDelay: open ? `${ms}ms` : "0ms" });
@@ -181,14 +216,57 @@ export default function Header() {
             Joyas para hacer una entrada.
           </p>
           <div className="flex flex-col items-end gap-4">
-            <a
-              href="https://www.instagram.com/fiorejoyeriaa"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[11px] font-medium uppercase tracking-[0.3em]"
-            >
-              Instagram
-            </a>
+            <div ref={socialsMobileRef} className="flex flex-col items-end">
+              <button
+                type="button"
+                aria-expanded={socialsOpen}
+                onClick={() => setSocialsOpen((prev) => !prev)}
+                className="flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.3em]"
+              >
+                Redes
+                <svg
+                  aria-hidden="true"
+                  className={`h-3 w-3 transition-transform duration-700 ${ease} ${
+                    socialsOpen ? "rotate-180" : ""
+                  }`}
+                  fill="none"
+                  viewBox="0 0 12 12"
+                >
+                  <path
+                    d="M2 4.5 6 8l4-3.5"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1"
+                  />
+                </svg>
+              </button>
+              <div
+                className={`grid transition-[grid-template-rows,opacity] duration-700 ${ease} ${
+                  socialsOpen
+                    ? "grid-rows-[1fr] opacity-100"
+                    : "grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <ul
+                  inert={!socialsOpen}
+                  className="flex min-h-0 flex-col items-end gap-3 overflow-hidden pt-4"
+                >
+                  {socials.map((social) => (
+                    <li key={social.href}>
+                      <a
+                        href={social.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] uppercase tracking-[0.3em] text-cream/70"
+                      >
+                        {social.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
             <Link
               href="/login"
               onClick={() => setOpen(false)}
@@ -256,14 +334,65 @@ export default function Header() {
             })}
           </nav>
 
-          <a
-            href="https://www.instagram.com/fiorejoyeriaa"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-full border border-ink/80 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.3em] text-ink transition-colors duration-700 hover:bg-ink hover:text-cream"
+          <div
+            ref={socialsRef}
+            className="relative h-9 w-32"
+            onMouseEnter={() => setSocialsOpen(true)}
+            onMouseLeave={() => setSocialsOpen(false)}
           >
-            Instagram
-          </a>
+            <div
+              className={`absolute inset-x-0 top-0 overflow-hidden rounded-[18px] border transition-[background-color,border-color,color,box-shadow] ${soft} ${
+                socialsOpen
+                  ? "border-ink bg-ink text-cream shadow-[0_20px_50px_-20px_rgba(0,0,0,0.35)] duration-700"
+                  : "border-ink/40 bg-transparent text-ink duration-700 delay-[450ms]"
+              }`}
+            >
+              <button
+                type="button"
+                aria-expanded={socialsOpen}
+                aria-haspopup="true"
+                onClick={() => setSocialsOpen((prev) => !prev)}
+                className="flex h-[34px] w-full items-center justify-center text-[10px] font-medium uppercase tracking-[0.3em] outline-none"
+              >
+                <span className="-mr-[0.3em]">Redes</span>
+              </button>
+
+              <div
+                className={`grid transition-[grid-template-rows] duration-700 ${soft} ${
+                  socialsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                }`}
+              >
+                <ul inert={!socialsOpen} className="min-h-0 overflow-hidden">
+                  {socials.map((social, i) => (
+                    <li
+                      key={social.href}
+                      className={`transition-opacity ${
+                        socialsOpen
+                          ? `translate-y-0 opacity-100 duration-700 ${soft}`
+                          : "opacity-0 duration-200 ease-out"
+                      }`}
+                      style={{
+                        transitionDelay: socialsOpen
+                          ? `${150 + i * 90}ms`
+                          : "0ms",
+                      }}
+                    >
+                      <a
+                        href={social.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block py-2.5 text-center text-[9px] uppercase tracking-[0.3em] text-cream/60 transition-colors duration-500 hover:text-cream"
+                      >
+                        <span className="-mr-[0.3em]">{social.label}</span>
+                      </a>
+                    </li>
+                  ))}
+                  <li className="h-1.5" />
+                </ul>
+              </div>
+            </div>
+          </div>
+
           <Link
             href="/login"
             className="text-[10px] font-medium uppercase tracking-[0.25em] text-ink/50 transition-colors hover:text-caramel"
