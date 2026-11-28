@@ -14,5 +14,5 @@ export default function Home() {
 
 async function ProductHero() {
   const products = await getProducts();
-  return <Hero products={products} />;
+  return <Hero products={products.slice(0, 7)} />;
 }

@@ -1,11 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import Year from "../../ui/Year";
 import FooterNav from "./FooterNav";
 import { Reveal, Rule, Words, Wordmark } from "./FooterMotion";
-
-const underline =
-  "absolute bottom-0 left-0 h-px w-full origin-right scale-x-0 bg-current transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:origin-left group-hover:scale-x-100 group-focus-visible:origin-left group-focus-visible:scale-x-100 motion-reduce:transition-none";
 
 export default function Footer() {
   return (
