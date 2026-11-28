@@ -5,6 +5,8 @@ export const PRODUCT_COLLECTIONS = [
   { id: "invierno", label: "Invierno" },
 ] as const;
 
+export const HERO_PRODUCT_LIMIT = 7;
+
 export type ProductCollection = (typeof PRODUCT_COLLECTIONS)[number]["id"];
 
 export function isProductCollection(value: string): value is ProductCollection {

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import {
   deleteProduct as deleteProductRecord,
+  getProducts,
+  saveHeroProductIds as saveHeroProductIdsRecord,
   saveProduct as saveProductRecord,
 } from "@/lib/products";
 import {
@@ -11,7 +13,7 @@ import {
   getCatalogSections,
   saveCatalogSection as saveCatalogSectionRecord,
 } from "@/lib/catalog";
-import { isProductCollection } from "@/types/product";
+import { HERO_PRODUCT_LIMIT, isProductCollection } from "@/types/product";
 
 export type ProductActionState = {
   message: string;
@@ -111,6 +113,28 @@ export async function deleteProduct(id: string) {
   revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath("/colecciones");
+}
+
+export async function saveHeroProductSelection(ids: string[]) {
+  await requireAdmin();
+
+  if (
+    !Array.isArray(ids) ||
+    ids.length !== HERO_PRODUCT_LIMIT ||
+    ids.some((id) => typeof id !== "string" || !id || id.length > 100) ||
+    new Set(ids).size !== ids.length
+  ) {
+    throw new Error(`Selecciona exactamente ${HERO_PRODUCT_LIMIT} productos.`);
+  }
+
+  const products = await getProducts();
+  if (!ids.every((id) => products.some((product) => product.id === id))) {
+    throw new Error("La selección contiene productos que ya no existen.");
+  }
+
+  await saveHeroProductIdsRecord(ids);
+  revalidatePath("/");
+  revalidatePath("/admin");
 }
 
 export async function saveCatalogSection(

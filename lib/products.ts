@@ -104,6 +104,30 @@ export async function getProducts(): Promise<Product[]> {
   }));
 }
 
+export async function getHeroProductIds(): Promise<string[] | null> {
+  await connection();
+  const sql = await ensureProductTable();
+  const rows = await sql`
+    SELECT value FROM site_settings WHERE key = 'hero_product_ids'
+  `;
+  if (!rows.length) return null;
+
+  const value: unknown = JSON.parse(String(rows[0].value));
+  if (!Array.isArray(value) || value.some((id) => typeof id !== "string")) {
+    throw new Error("La selección de productos del Hero no es válida.");
+  }
+  return value;
+}
+
+export async function saveHeroProductIds(ids: string[]) {
+  const sql = await ensureProductTable();
+  await sql`
+    INSERT INTO site_settings (key, value)
+    VALUES ('hero_product_ids', ${JSON.stringify(ids)})
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+  `;
+}
+
 export async function saveProduct(input: {
   id: string | null;
   name: string;

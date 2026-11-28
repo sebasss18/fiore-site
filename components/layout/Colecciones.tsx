@@ -1,8 +1,8 @@
 "use client";
 
+// Muestra las colecciones en formatos móvil y escritorio
 import Reveal from "@/components/Reveal";
 
-// Muestra las colecciones en formatos móvil y escritorio.
 const ease = "ease-[cubic-bezier(0.76,0,0.24,1)]";
 const soft = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 

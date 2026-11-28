@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import ProductManager from "@/components/admin/ProductManager";
-import { getProducts } from "@/lib/products";
+import { getHeroProductIds, getProducts } from "@/lib/products";
 import { getCatalogSections } from "@/lib/catalog";
+import { HERO_PRODUCT_LIMIT } from "@/types/product";
 
 export default function AdminPage() {
   return (
@@ -32,10 +33,16 @@ async function AdminDashboard() {
   const session = await auth();
   if (session?.user?.id !== "1") redirect("/login");
 
-  const [products, catalogSections] = await Promise.all([
+  const [products, catalogSections, storedHeroProductIds] = await Promise.all([
     getProducts(),
     getCatalogSections(),
+    getHeroProductIds(),
   ]);
+  const heroProductIds = storedHeroProductIds
+    ? storedHeroProductIds.filter((id) =>
+        products.some((product) => product.id === id),
+      )
+    : products.slice(0, HERO_PRODUCT_LIMIT).map((product) => product.id);
 
   return (
     <main className="min-h-screen bg-cream text-ink">
@@ -96,6 +103,7 @@ async function AdminDashboard() {
           <ProductManager
             products={products}
             catalogSections={catalogSections}
+            heroProductIds={heroProductIds}
           />
         </div>
       </div>

@@ -1,3 +1,4 @@
+// Administra productos, secciones del catálogo y joyas destacadas
 "use client";
 
 import Image from "next/image";
@@ -13,6 +14,7 @@ import {
 import {
   deleteCatalogSection,
   deleteProduct,
+  saveHeroProductSelection,
   saveProduct,
   saveCatalogSection,
   type CatalogSectionActionState,
@@ -20,6 +22,7 @@ import {
 } from "@/app/(admin)/admin/actions";
 import {
   PRODUCT_COLLECTIONS,
+  HERO_PRODUCT_LIMIT,
   type Product,
   type ProductCollection,
 } from "@/types/product";
@@ -54,9 +57,11 @@ function isPublicBlobUrl(value: string) {
 export default function ProductManager({
   products,
   catalogSections,
+  heroProductIds,
 }: {
   products: Product[];
   catalogSections: CatalogSection[];
+  heroProductIds: string[];
 }) {
   const [editing, setEditing] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
@@ -65,6 +70,9 @@ export default function ProductManager({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedCollection, setSelectedCollection] =
     useState<ProductCollection | null>(null);
+  const [selectionPurpose, setSelectionPurpose] = useState<
+    "delete" | "hero" | null
+  >(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<{
     id: number;
@@ -72,7 +80,7 @@ export default function ProductManager({
     message: string;
   } | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const [selecting, setSelecting] = useState(false);
+  const selecting = selectionPurpose !== null;
 
   useEffect(() => {
     if (creating || editing) {
@@ -131,7 +139,7 @@ export default function ProductManager({
         await Promise.all(selectedProducts.map(({ id }) => deleteProduct(id)));
         if (editing && selectedIds.includes(editing.id)) setEditing(null);
         setSelectedIds([]);
-        setSelecting(false);
+        setSelectionPurpose(null);
         setNotice({
           id: Date.now(),
           success: true,
@@ -145,17 +153,29 @@ export default function ProductManager({
     });
   }
 
-  function toggleSelecting() {
-    setSelecting((current) => !current);
-    setSelectedIds([]);
+  function startSelecting(purpose: "delete" | "hero") {
+    setSelectionPurpose(purpose);
+    setSelectedIds(purpose === "hero" ? heroProductIds : []);
+    setError("");
   }
 
   function toggleOne(id: string) {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
+    if (selectedIds.includes(id)) {
+      setSelectedIds((current) => current.filter((item) => item !== id));
+      setError("");
+      return;
+    }
+    if (
+      selectionPurpose === "hero" &&
+      selectedIds.length >= HERO_PRODUCT_LIMIT
+    ) {
+      setError(
+        `Puedes seleccionar hasta ${HERO_PRODUCT_LIMIT} joyas destacadas.`,
+      );
+      return;
+    }
+    setSelectedIds((current) => [...current, id]);
+    setError("");
   }
 
   function toggleVisibleSelection() {
@@ -163,11 +183,45 @@ export default function ProductManager({
     const allVisibleSelected = visibleIds.every((id) =>
       selectedIds.includes(id),
     );
-    setSelectedIds((current) =>
-      allVisibleSelected
-        ? current.filter((id) => !visibleIds.includes(id))
-        : [...new Set([...current, ...visibleIds])],
+    if (allVisibleSelected) {
+      setSelectedIds((current) =>
+        current.filter((id) => !visibleIds.includes(id)),
+      );
+      setError("");
+      return;
+    }
+
+    const newIds = visibleIds.filter((id) => !selectedIds.includes(id));
+    const remaining =
+      selectionPurpose === "hero"
+        ? HERO_PRODUCT_LIMIT - selectedIds.length
+        : newIds.length;
+    setSelectedIds([...selectedIds, ...newIds.slice(0, remaining)]);
+    setError(
+      newIds.length > remaining
+        ? `Solo puedes seleccionar ${HERO_PRODUCT_LIMIT} joyas destacadas.`
+        : "",
     );
+  }
+
+  function saveHeroSelection() {
+    setError("");
+    startTransition(async () => {
+      try {
+        await saveHeroProductSelection(selectedIds);
+        setSelectionPurpose(null);
+        setSelectedIds([]);
+        setNotice({
+          id: Date.now(),
+          success: true,
+          message: "Selección de joyas destacadas actualizada",
+        });
+      } catch {
+        setError(
+          "No se pudo guardar la selección de joyas destacadas. Inténtalo de nuevo.",
+        );
+      }
+    });
   }
 
   return (
@@ -330,23 +384,45 @@ export default function ProductManager({
                     : "Seleccionar todos"}
                 </button>
                 <span className="text-xs text-ink/50">
-                  {selectedIds.length}{" "}
-                  {selectedIds.length === 1 ? "seleccionado" : "seleccionados"}
+                  {selectionPurpose === "hero"
+                    ? `${selectedIds.length} / ${HERO_PRODUCT_LIMIT} joyas seleccionadas`
+                    : `${selectedIds.length} ${
+                        selectedIds.length === 1
+                          ? "seleccionado"
+                          : "seleccionados"
+                      }`}
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <button
-                  className="bg-red-800 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-cream transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"
-                  disabled={isPending || selectedIds.length === 0}
-                  onClick={removeSelected}
-                  type="button"
-                >
-                  {isPending ? "Eliminando…" : "Eliminar"}
-                </button>
+                {selectionPurpose === "hero" ? (
+                  <button
+                    className="bg-ink px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-cream transition-colors hover:bg-caramel disabled:cursor-not-allowed disabled:opacity-30"
+                    disabled={
+                      isPending || selectedIds.length !== HERO_PRODUCT_LIMIT
+                    }
+                    onClick={saveHeroSelection}
+                    type="button"
+                  >
+                    {isPending ? "Guardando…" : "Guardar selección"}
+                  </button>
+                ) : (
+                  <button
+                    className="bg-red-800 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-cream transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"
+                    disabled={isPending || selectedIds.length === 0}
+                    onClick={removeSelected}
+                    type="button"
+                  >
+                    {isPending ? "Eliminando…" : "Eliminar"}
+                  </button>
+                )}
                 <button
                   className="px-3 py-2.5 text-[10px] uppercase tracking-[0.2em] text-ink/60 disabled:opacity-40"
                   disabled={isPending}
-                  onClick={toggleSelecting}
+                  onClick={() => {
+                    setSelectionPurpose(null);
+                    setSelectedIds([]);
+                    setError("");
+                  }}
                   type="button"
                 >
                   Cancelar
@@ -354,13 +430,28 @@ export default function ProductManager({
               </div>
             </>
           ) : (
-            <button
-              className="border border-ink/20 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-ink/70 transition-colors hover:border-ink hover:text-ink"
-              onClick={toggleSelecting}
-              type="button"
-            >
-              Seleccionar
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                className="border border-ink/20 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-ink/70 transition-colors hover:border-ink hover:text-ink"
+                onClick={() => startSelecting("delete")}
+                type="button"
+              >
+                Seleccionar para eliminar
+              </button>
+              <button
+                className="border border-caramel/50 px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] text-caramel transition-colors hover:border-caramel"
+                onClick={() => startSelecting("hero")}
+                type="button"
+              >
+                Elegir 7 joyas destacadas
+              </button>
+            </div>
+          )}
+          {selectionPurpose === "hero" && (
+            <p className="w-full text-xs text-ink/55">
+              Selecciona las {HERO_PRODUCT_LIMIT} joyas que aparecerán
+              destacadas en la portada.
+            </p>
           )}
         </div>
       )}
