@@ -5,7 +5,6 @@ const menu = [
   { label: "Colecciones", href: "/colecciones", numeral: "I" },
   { label: "Historia", href: "/historia", numeral: "II" },
   { label: "Info", href: "/info", numeral: "III" },
-  { label: "Contacto", href: "#", numeral: "IV" },
 ];
 
 const social = [
