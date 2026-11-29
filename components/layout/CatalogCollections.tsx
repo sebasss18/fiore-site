@@ -251,7 +251,7 @@ function SectionHeader({
   count,
 }: {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   count?: number;
@@ -259,16 +259,20 @@ function SectionHeader({
   return (
     <Reveal className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-10">
       <div>
-        <p className="flex items-center gap-4 text-[10px] uppercase tracking-[0.4em] text-caramel">
-          <span aria-hidden="true" className="h-px w-8 bg-caramel/60" />
-          {eyebrow}
-          {count !== undefined && (
-            <span className="text-ink/35">· {pad(count)}</span>
-          )}
-        </p>
+        {eyebrow && (
+          <p className="flex items-center gap-4 text-[10px] uppercase tracking-[0.4em] text-caramel">
+            <span aria-hidden="true" className="h-px w-8 bg-caramel/60" />
+            {eyebrow}
+            {count !== undefined && (
+              <span className="text-ink/35">· {pad(count)}</span>
+            )}
+          </p>
+        )}
         <h2
           id={id}
-          className="mt-4 font-display text-[13vw] uppercase leading-none tracking-[0.02em] md:mt-6 md:text-[8vw]"
+          className={`font-display text-[13vw] uppercase leading-none tracking-[0.02em] ${
+            eyebrow ? "mt-4 md:mt-6" : ""
+          } md:text-[8vw]`}
         >
           {title}
         </h2>
@@ -377,7 +381,6 @@ function CollectionSection({
       <GhostMark>{collection.roman}</GhostMark>
       <SectionHeader
         id={`${collection.slug}-titulo`}
-        eyebrow={`Colección ${collection.roman}`}
         title={collection.nombre}
         description={collection.descripcion}
       />
