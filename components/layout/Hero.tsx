@@ -10,6 +10,29 @@ const soft = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 
 const SMOOTHING_MS = 45;
 
+const heroCss = `
+@keyframes hero-slide {
+  to { transform: translate3d(calc(var(--hero-d) * -1px), 0, 0); }
+}
+@keyframes hero-bar {
+  to { transform: scaleX(1); }
+}
+.hero-native {
+  view-timeline-name: --hero;
+  view-timeline-axis: block;
+}
+.hero-native .hero-track {
+  animation: hero-slide linear both;
+  animation-timeline: --hero;
+  animation-range: contain 0% contain 100%;
+}
+.hero-native .hero-bar {
+  animation: hero-bar linear both;
+  animation-timeline: --hero;
+  animation-range: contain 0% contain 100%;
+}
+`;
+
 function toRoman(value: number): string {
   const map: [number, string][] = [
     [1000, "M"],
@@ -62,6 +85,11 @@ export default function Hero({ products }: { products: Product[] }) {
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const native =
+      !reduce &&
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline: view()");
 
     let target = 0;
     let current = 0;
@@ -80,6 +108,7 @@ export default function Hero({ products }: { products: Product[] }) {
       );
       sectionTop = section.getBoundingClientRect().top + window.scrollY;
       section.style.height = `${distance + sticky.offsetHeight}px`;
+      section.style.setProperty("--hero-d", String(distance));
     };
 
     const readTarget = () => {
@@ -97,7 +126,7 @@ export default function Hero({ products }: { products: Product[] }) {
     const tick = (timestamp: number) => {
       const delta = lastFrame ? Math.min(timestamp - lastFrame, 50) : 16;
       lastFrame = timestamp;
-      const factor = reduce ? 1 : 1 - Math.exp(-delta / SMOOTHING_MS);
+      const factor = reduce || coarse ? 1 : 1 - Math.exp(-delta / SMOOTHING_MS);
       current += (target - current) * factor;
       if (Math.abs(target - current) < 0.0004) {
         current = target;
@@ -121,37 +150,43 @@ export default function Hero({ products }: { products: Product[] }) {
       if (window.innerWidth === lastWidth) return;
       lastWidth = window.innerWidth;
       measure();
-      onScroll();
+      if (!native) onScroll();
     };
 
+    if (native) section.classList.add("hero-native");
+
     measure();
-    readTarget();
-    current = target;
-    apply();
+    if (!native) {
+      readTarget();
+      current = target;
+      apply();
+    }
 
     readyRaf = requestAnimationFrame(() => {
       readyRaf = requestAnimationFrame(() => setReady(true));
     });
 
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (!native) window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(readyRaf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      section.classList.remove("hero-native");
     };
   }, []);
 
   return (
     <section ref={sectionRef} className="relative w-full bg-cream text-ink">
+      <style>{heroCss}</style>
       <div
         ref={stickyRef}
         className="sticky top-0 h-lvh w-full overflow-hidden"
       >
         <div
           ref={trackRef}
-          className="flex h-svh w-max items-stretch will-change-transform [backface-visibility:hidden]"
+          className="hero-track flex h-svh w-max items-stretch will-change-transform [backface-visibility:hidden]"
         >
           <div className="relative flex h-full w-screen shrink-0 flex-col justify-between px-6 pb-16 pt-28 md:px-12">
             <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.4em] text-ink/60">
@@ -272,7 +307,7 @@ export default function Hero({ products }: { products: Product[] }) {
         <div className="pointer-events-none absolute inset-x-6 top-[calc(100svh-1.5rem)] h-px bg-ink/15 md:inset-x-12">
           <span
             ref={barRef}
-            className="block h-full w-full origin-left scale-x-0 bg-ink"
+            className="hero-bar block h-full w-full origin-left scale-x-0 bg-ink"
           />
         </div>
       </div>
