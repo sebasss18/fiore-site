@@ -70,6 +70,8 @@ export default function Hero({ products }: { products: Product[] }) {
     let raf = 0;
     let running = false;
     let lastFrame = 0;
+    let lastWidth = window.innerWidth;
+    let readyRaf = 0;
 
     const measure = () => {
       distance = Math.max(
@@ -116,6 +118,8 @@ export default function Hero({ products }: { products: Product[] }) {
     };
 
     const onResize = () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       measure();
       onScroll();
     };
@@ -124,12 +128,16 @@ export default function Hero({ products }: { products: Product[] }) {
     readTarget();
     current = target;
     apply();
-    setReady(true);
+
+    readyRaf = requestAnimationFrame(() => {
+      readyRaf = requestAnimationFrame(() => setReady(true));
+    });
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(readyRaf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
@@ -139,11 +147,11 @@ export default function Hero({ products }: { products: Product[] }) {
     <section ref={sectionRef} className="relative w-full bg-cream text-ink">
       <div
         ref={stickyRef}
-        className="sticky top-0 h-dvh w-full overflow-hidden"
+        className="sticky top-0 h-lvh w-full overflow-hidden"
       >
         <div
           ref={trackRef}
-          className="flex h-full w-max items-stretch will-change-transform"
+          className="flex h-svh w-max items-stretch will-change-transform [backface-visibility:hidden]"
         >
           <div className="relative flex h-full w-screen shrink-0 flex-col justify-between px-6 pb-16 pt-28 md:px-12">
             <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.4em] text-ink/60">
@@ -161,7 +169,7 @@ export default function Hero({ products }: { products: Product[] }) {
                   className="block overflow-hidden pb-[0.05em] pt-[0.15em]"
                 >
                   <span
-                    className={`block transition-transform duration-[1500ms] ${soft} ${
+                    className={`block will-change-transform transition-transform duration-[1500ms] ${soft} ${
                       ready ? "translate-y-0" : "translate-y-[115%]"
                     }`}
                     style={{ transitionDelay: ready ? `${i * 110}ms` : "0ms" }}
@@ -194,7 +202,7 @@ export default function Hero({ products }: { products: Product[] }) {
               }`}
             >
               <div
-                className={`group relative h-[52vh] w-full overflow-hidden ${product.tone}`}
+                className={`group relative h-[52svh] w-full overflow-hidden ${product.tone}`}
               >
                 {product.image ? (
                   <Image
@@ -203,7 +211,7 @@ export default function Hero({ products }: { products: Product[] }) {
                     fill
                     sizes="(max-width: 768px) 78vw, 30vw"
                     quality={85}
-                    loading={i < 2 ? "eager" : "lazy"}
+                    loading="eager"
                     className={`object-cover transition-transform duration-[1400ms] ${ease} group-hover:scale-105`}
                   />
                 ) : (
@@ -261,7 +269,7 @@ export default function Hero({ products }: { products: Product[] }) {
           </div>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-6 bottom-6 h-px bg-ink/15 md:inset-x-12">
+        <div className="pointer-events-none absolute inset-x-6 top-[calc(100svh-1.5rem)] h-px bg-ink/15 md:inset-x-12">
           <span
             ref={barRef}
             className="block h-full w-full origin-left scale-x-0 bg-ink"
