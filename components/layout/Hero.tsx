@@ -188,14 +188,13 @@ export default function Hero({ products }: { products: Product[] }) {
           ref={trackRef}
           className="hero-track flex h-svh w-max items-stretch will-change-transform [backface-visibility:hidden]"
         >
-          <div className="relative flex h-full w-screen shrink-0 flex-col justify-between px-6 pb-16 pt-28 md:px-12">
-            <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.4em] text-ink/60">
+          <div className="relative flex h-full w-screen shrink-0 flex-col justify-between overflow-hidden px-6 pb-16 pt-28 md:px-12 [@media(max-aspect-ratio:2/3)]:h-svh [@media(max-aspect-ratio:2/3)]:pb-[calc(env(safe-area-inset-bottom)+4rem)]">
+            <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.4em] text-ink/60 [@media(max-aspect-ratio:2/3)]:absolute [@media(max-aspect-ratio:2/3)]:right-5 [@media(max-aspect-ratio:2/3)]:top-1/2 [@media(max-aspect-ratio:2/3)]:-translate-y-1/2 [@media(max-aspect-ratio:2/3)]:rotate-180 [@media(max-aspect-ratio:2/3)]:font-light [@media(max-aspect-ratio:2/3)]:tracking-[0.55em] [@media(max-aspect-ratio:2/3)]:[writing-mode:vertical-rl]">
               <span>Colección 2026</span>
             </div>
-
             <h1
               aria-label="Fioré"
-              className="flex select-none justify-center font-display text-[29vw] uppercase leading-none tracking-[0.02em]"
+              className="flex select-none justify-center whitespace-nowrap font-display text-[29vw] uppercase leading-none tracking-[0.02em] [@media(max-aspect-ratio:2/3)]:pointer-events-none [@media(max-aspect-ratio:2/3)]:absolute [@media(max-aspect-ratio:2/3)]:left-[18svh] [@media(max-aspect-ratio:2/3)]:top-1/2 [@media(max-aspect-ratio:2/3)]:-translate-x-1/2 [@media(max-aspect-ratio:2/3)]:-translate-y-1/2 [@media(max-aspect-ratio:2/3)]:-rotate-90 [@media(max-aspect-ratio:2/3)]:text-[28svh] [@media(max-aspect-ratio:2/3)]:font-light [@media(max-aspect-ratio:2/3)]:tracking-[0.02em]"
             >
               {"Fioré".split("").map((char, i) => (
                 <span
@@ -214,16 +213,10 @@ export default function Hero({ products }: { products: Product[] }) {
                 </span>
               ))}
             </h1>
-
-            <div className="flex items-end justify-between">
-              <p className="max-w-[14rem] text-[10px] uppercase leading-relaxed tracking-[0.35em] text-caramel">
-                Joyería hecha para quedarse
-              </p>
-            </div>
           </div>
 
-          <div className="flex h-full w-[90vw] shrink-0 items-center px-6 md:w-[60vw] md:px-12">
-            <p className="font-display text-5xl leading-[0.95] md:text-8xl">
+          <div className="flex h-full w-[90vw] shrink-0 items-center px-3 md:w-[60vw] md:px-12">
+            <p className="font-display text-5xl leading-[0.95] md:text-9xl">
               Joyas para hacer{" "}
               <span className="italic text-caramel">una entrada.</span>
             </p>
@@ -289,14 +282,14 @@ export default function Hero({ products }: { products: Product[] }) {
 
             <Link
               href="/colecciones"
-              className="group relative flex flex-col items-center gap-6 outline-none"
+              className="group relative flex flex-col items-center gap-6 outline-none [@media(max-aspect-ratio:2/3)]:absolute [@media(max-aspect-ratio:2/3)]:inset-0 [@media(max-aspect-ratio:2/3)]:overflow-hidden"
             >
-              <span className="text-[10px] uppercase tracking-[0.5em] text-cream/70">
+              <span className="text-[10px] uppercase tracking-[0.5em] text-cream/70 [@media(max-aspect-ratio:2/3)]:absolute [@media(max-aspect-ratio:2/3)]:right-5 [@media(max-aspect-ratio:2/3)]:top-1/2 [@media(max-aspect-ratio:2/3)]:-translate-y-1/2 [@media(max-aspect-ratio:2/3)]:rotate-180 [@media(max-aspect-ratio:2/3)]:font-light [@media(max-aspect-ratio:2/3)]:tracking-[0.55em] [@media(max-aspect-ratio:2/3)]:[writing-mode:vertical-rl]">
                 Descubre todo
               </span>
 
               <span
-                className={`relative inline-block font-display text-[16vw] uppercase leading-none tracking-normal transition-[letter-spacing] duration-1000 ${ease} md:text-[12vw] group-hover:tracking-[0.01em] group-focus-visible:tracking-[0.01em] group-active:tracking-[0.01em]`}
+                className={`relative inline-block font-display text-[16vw] uppercase leading-none tracking-normal transition-[letter-spacing] duration-1000 ${ease} md:text-[12vw] group-hover:tracking-[0.01em] group-focus-visible:tracking-[0.01em] group-active:tracking-[0.01em] [@media(max-aspect-ratio:2/3)]:absolute [@media(max-aspect-ratio:2/3)]:left-[9svh] [@media(max-aspect-ratio:2/3)]:top-1/2 [@media(max-aspect-ratio:2/3)]:-translate-x-1/2 [@media(max-aspect-ratio:2/3)]:-translate-y-1/2 [@media(max-aspect-ratio:2/3)]:-rotate-90 [@media(max-aspect-ratio:2/3)]:whitespace-nowrap [@media(max-aspect-ratio:2/3)]:text-[13svh] [@media(max-aspect-ratio:2/3)]:font-light`}
               >
                 Colecciones
               </span>
